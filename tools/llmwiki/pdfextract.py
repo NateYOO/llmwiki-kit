@@ -27,7 +27,32 @@ CAPTION_RE = re.compile(
     r"^\s*(?P<kind>f\s?i\s?g\s?u\s?r\s?e|fig\.?|t\s?a\s?b\s?l\s?e)\s*(?P<num>\d{1,3}|[ivxlc]{1,6})\b[ \t]*(?P<rest>.*)$",
     re.I | re.S,
 )
+# 한국어 캡션: '[그림 1]', '<표 2>', '〈표 3〉', '[표 4]' (괄호형, 구두점 없이도 캡션) 또는 '그림 1.', '표 2:' (구두점 필요)
+KO_CAPTION_RE = re.compile(
+    r"^\s*(?:[\[<〈《［＜]\s*(?P<bkind>그\s?림|표)\s*(?P<bnum>\d{1,3})\s*[\]>〉》］＞]"
+    r"|(?P<kind>그\s?림|표)\s*(?P<num>\d{1,3})(?=\s*[.:])\s*[.:])[ \t]*(?P<rest>.*)$",
+    re.S,
+)
 ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100}
+
+
+def match_caption(text: str) -> tuple[str, int, str, bool] | None:
+    """블록 첫머리 캡션이면 (kind, num, rest, 구두점·단독 여부)를 돌려준다. 영어·한국어 캡션 모두."""
+    m = CAPTION_RE.match(text)
+    if m:
+        kind = "table" if m.group("kind").lower().startswith("t") else "figure"
+        raw = m.group("num")
+        num = int(raw) if raw.isdigit() else _roman_to_int(raw)
+        rest = m.group("rest")
+        punct = bool(re.match(r"^[:.|–—-]", rest.strip()))
+        alone = rest.split("\n", 1)[0].strip() == ""  # 'TABLE 1' 이 한 줄에 단독
+        return kind, num, rest, punct or alone
+    m = KO_CAPTION_RE.match(text)
+    if m:
+        k = (m.group("bkind") or m.group("kind")).replace(" ", "")
+        num = int(m.group("bnum") or m.group("num"))
+        return ("table" if k == "표" else "figure"), num, m.group("rest"), True
+    return None
 
 
 def _roman_to_int(s: str) -> int:
@@ -117,17 +142,11 @@ def find_captions(doc: pymupdf.Document) -> list[Caption]:
         tblocks = [b for b in d.get("blocks", []) if b.get("type") == 0]
         for b in tblocks:
             text = _block_text(b)
-            m = CAPTION_RE.match(text)
-            if not m:
+            mc = match_caption(text)
+            if not mc:
                 continue
-            kind = "table" if m.group("kind").lower().startswith("t") else "figure"
-            raw = m.group("num")
-            num = int(raw) if raw.isdigit() else _roman_to_int(raw)
-            rest = m.group("rest")
-            first_line_rest = rest.split("\n", 1)[0].strip()
-            punct = bool(re.match(r"^[:.|–—-]", rest.strip()))
-            alone = first_line_rest == ""  # 'TABLE 1' 이 한 줄에 단독
-            if not (punct or alone) or num <= 0:
+            kind, num, rest, ok = mc
+            if not ok or num <= 0:
                 continue
             key = (kind, num)
             if key in seen:
@@ -141,7 +160,7 @@ def find_captions(doc: pymupdf.Document) -> list[Caption]:
                     r2 = pymupdf.Rect(nb["bbox"])
                     if nb is b or r2.y0 < rect.y1 - 1:
                         continue
-                    if r2.y0 - rect.y1 <= 3.5 and _hoverlap(r2, rect.x0, rect.x1) > 0.6 and not CAPTION_RE.match(_block_text(nb)):
+                    if r2.y0 - rect.y1 <= 3.5 and _hoverlap(r2, rect.x0, rect.x1) > 0.6 and not match_caption(_block_text(nb)):
                         rect |= r2
                         text += " " + _block_text(nb)
                         changed = True
@@ -150,19 +169,45 @@ def find_captions(doc: pymupdf.Document) -> list[Caption]:
 
 
 # ------------------------------------------------------------------ graphics
+_REPEATED: dict[int, set[int]] = {}
+
+
+def _repeated_image_xrefs(doc: pymupdf.Document) -> set[int]:
+    """쪽의 절반 이상에 나오는 이미지(학술지 로고 등)의 xref. 3쪽 이하 문서는 판단하지 않는다."""
+    key = id(doc)
+    if key not in _REPEATED:
+        counts: dict[int, int] = {}
+        if doc.page_count > 3:
+            for p in doc:
+                for x in {img[0] for img in p.get_images(full=True)}:
+                    counts[x] = counts.get(x, 0) + 1
+        _REPEATED[key] = {x for x, n in counts.items() if n >= doc.page_count * 0.5}
+    return _REPEATED[key]
+
+
 def graphic_rects(page: pymupdf.Page) -> list[pymupdf.Rect]:
     """래스터 이미지 + 벡터 드로잉 영역(작은 조각·페이지 테두리 제외)."""
     pr = page.rect
     rects: list[pymupdf.Rect] = []
+    repeated = _repeated_image_xrefs(page.parent)
     try:
-        for info in page.get_image_info():
+        for info in page.get_image_info(xrefs=True):
+            if info.get("xref") in repeated:
+                continue  # 모든 쪽에 같은 자리로 반복되는 학술지 로고·머리말 그림
             r = pymupdf.Rect(info["bbox"]) & pr
             if r.width > 20 and r.height > 20:
                 rects.append(r)
     except Exception:
         pass
     try:
-        for r in page.cluster_drawings():
+        clusters = page.cluster_drawings()
+        if any(r.width > pr.width * 0.92 and r.height > pr.height * 0.92 for r in map(pymupdf.Rect, clusters)):
+            # 쪽 전체를 덮는 배경 도형이 있으면 모든 선이 하나로 합쳐진다 → 배경을 빼고 다시 묶는다
+            drawings = [dr for dr in page.get_drawings()
+                        if not (dr["rect"].width > pr.width * 0.92 and dr["rect"].height > pr.height * 0.92)]
+            # cluster_drawings는 높이 0인 가로줄을 버리므로 도형 영역을 그대로 쓴다(_chain이 이어 붙인다)
+            clusters = [pymupdf.Rect(dr["rect"]) for dr in drawings]
+        for r in clusters:
             r = pymupdf.Rect(r) & pr
             if r.width * r.height > 400 and not (r.width > pr.width * 0.92 and r.height > pr.height * 0.92):
                 rects.append(r)
@@ -173,6 +218,8 @@ def graphic_rects(page: pymupdf.Page) -> list[pymupdf.Rect]:
     except Exception:
         pass
     top, bottom = pr.y0 + pr.height * 0.07, pr.y1 - pr.height * 0.07
+    # 두께 0인 선은 빈 영역으로 취급돼 합치기(|=)에서 사라지므로 1pt 두께를 준다
+    rects = [pymupdf.Rect(r.x0, r.y0, max(r.x1, r.x0 + 1), max(r.y1, r.y0 + 1)) for r in rects]
     return [r for r in rects if not (r.y1 <= top or r.y0 >= bottom)]
 
 
@@ -429,5 +476,6 @@ def extract_pdf(pdf_path: Path, out_dir: Path, *, max_figures: int = 20, max_tab
                 ex.tables.append(entry)
         except Exception as e:  # noqa: BLE001 - 그림 하나 실패로 전체를 멈추지 않는다
             ex.warnings.append(f"{c.kind} {c.num} (p.{c.page + 1}) 렌더 실패: {e}")
+    _REPEATED.pop(id(doc), None)  # id 재사용 방지
     doc.close()
     return ex
