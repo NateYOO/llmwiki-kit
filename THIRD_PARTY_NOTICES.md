@@ -20,3 +20,8 @@ Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curatio
 - sha256: `f2094bbf6141b359722c4fe454eb6c4b0f0e42cc10cc7af921fc158fceb86539` (279,706 B)
 - npm integrity: `sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==`
 - 라이선스: ISC, Copyright 2010-2023 Mike Bostock — 전문은 `tools/llmwiki/site_assets/d3-LICENSE.txt` (위키 화면에는 `site/assets/d3-LICENSE.txt`로 함께 복사됨)
+
+## 3. Kordoc (MIT) — 함께 설치하는 외부 프로그램 (키트에 포함하지 않음)
+
+- https://github.com/chrisryugj/kordoc (npm `kordoc`) · 라이선스: MIT
+- 키트는 Kordoc 코드를 담지 않습니다. 설치(`setup/plugin-install.sh`)·셋업 스킬·`llmwiki hwpx --install`이 npm으로 `~/.llmwiki/kordoc`에 내려받고(이미 있으면 그대로), `llmwiki hwpx`가 `kordoc generate`·`kordoc validate`를 불러 초안 `.md`를 한글 `.hwpx`로 바꿉니다.

@@ -168,6 +168,15 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
         except Exception as e:  # noqa: BLE001
             warn("위키 화면", f"확인 실패(선택): {str(e)[:80]}")
     rows.append(("INFO", "에이전트", f"{agentkit.name(ws.config if ws else None)} (llmwiki.yaml agent: {(ws.config if ws else {}).get('agent', 'auto')})"))
+    try:
+        from . import hwpx as _hx
+        kx = _hx.find()
+        if kx:
+            ok("Kordoc (한글 HWPX)", f"{_hx.version(kx)} · {kx}")
+        else:
+            warn("Kordoc (한글 HWPX)", "없음 → llmwiki hwpx --install (Node.js 필요). 없어도 위키·초안(.md)은 됩니다")
+    except Exception as e:  # noqa: BLE001
+        warn("Kordoc (한글 HWPX)", f"확인 실패: {str(e)[:80]}")
     for exe in ("codex", "claude"):
         rows.append(("INFO", f"{exe} CLI", shutil.which(exe) or "없음(데스크톱 앱만 써도 됨)"))
 

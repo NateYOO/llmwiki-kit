@@ -11,7 +11,7 @@
 | ingest, 넣어줘, 추가, 리뷰 써줘, Zotero에서 가져와, 이 PDF | `.agents/skills/wiki-ingest/SKILL.md` |
 | query, 질문, 정말 있나, 비교, 아이디어, 확장, 반론, 깊게 조사, 문구·그림 찾기 (채팅 답만, 파일은 안 만듦) | `.agents/skills/wiki-query/SKILL.md` |
 | 점검·링크 연결 | `llmwiki lint` 실행 후 결과 설명 (스킬 파일 없음, 코드별 고치는 법은 `wiki-format.md` 7절) |
-| synthesize, 자료·초안 만들어 줘(발표 개요·연구계획서 선행연구·문헌고찰 표·비교표·보고서 등 원하는 형식), 서론 초안, 주제 탐색, 결합, 공통 한계, 이웃·허브·군집(네트워크), 이어서 써줘(기존 .md에 덧붙이기) | `.agents/skills/wiki-synthesize/SKILL.md` |
+| synthesize, 자료·초안 만들어 줘(발표 개요·연구계획서 선행연구·문헌고찰 표·비교표·보고서 등 원하는 형식), 서론 초안, 주제 탐색, 결합, 공통 한계, 이웃·허브·군집(네트워크), 이어서 써줘(기존 .md에 덧붙이기) | `.agents/skills/wiki-synthesize/SKILL.md` (기본으로 `.md` + 한글 `.hwpx`, `llmwiki hwpx`) |
 | query로 대화 → 정리되면 synthesize로 문서(「이 대화 문서로 정리해 줘」, 제안에 「응」「만들어 줘」) | `.agents/skills/wiki-query/SKILL.md` → `.agents/skills/wiki-synthesize/SKILL.md` |
 | 위키 보여 줘, 위키 화면 켜 줘, 큐레이션 보고 싶어, 웹페이지로, 서버 켜/꺼 줘 | `.agents/skills/wiki-view/SKILL.md` |
 리뷰·주제 페이지를 쓸 때 형식 상세와 lint 결과 읽기: `.agents/skills/wiki-ingest/references/wiki-format.md`.
@@ -24,7 +24,7 @@
 
 ## 3. CLI
 - macOS/Linux `./llmwiki <명령>` · Windows `.\llmwiki.cmd <명령>` (문서의 `llmwiki`를 이렇게 바꿔 실행).
-- 명령: doctor · zotero next|search|get|import|collections|status · extract · finish <slug> · meta --refresh <slug> · related [--write|<slug>] · hubs · clusters · search · find · figures · sections · index · log · lint · site · serve · sample · init · agent(codex|claude|auto|sync). 자세한 옵션은 `--help`.
+- 명령: doctor · zotero next|search|get|import|collections|status · extract · finish <slug> · meta --refresh <slug> · related [--write|<slug>] · hubs · clusters · search · find · figures · sections · index · log · lint · site · serve · hwpx · sample · init · agent(codex|claude|auto|sync). 자세한 옵션은 `--help`.
 - 인터넷이 막히면 `--offline`. `zotero search` 키워드는 **영어로 번역**해서 넣는다. 컬렉션 기본값은 `llmwiki.yaml`의 `practice_collection`.
 
 ## 4. 쓰기 규칙

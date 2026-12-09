@@ -1,6 +1,6 @@
 ---
 name: wiki-setup
-description: 이 폴더를 LLM 위키 폴더로 만들기(처음 한 번). 플러그인 프로그램 준비(Python 가상환경) → 위키 폴더 만들기(wiki/·drafts/·llmwiki.yaml, 샘플 3편, 위키 화면) → 점검. 「이 폴더를 위키로 만들어 줘」「llmwiki 시작」「설치해 줘」, 또는 다른 llmwiki 스킬이 '가상환경 없음'·'위키 폴더가 아님'이라고 할 때.
+description: 이 폴더를 LLM 위키 폴더로 만들기(처음 한 번). 플러그인 프로그램 준비(Python 가상환경·한글 변환기 Kordoc) → 위키 폴더 만들기(wiki/·drafts/·llmwiki.yaml, 샘플 3편, 위키 화면) → 점검. 「이 폴더를 위키로 만들어 줘」「llmwiki 시작」「설치해 줘」, 또는 다른 llmwiki 스킬이 '가상환경 없음'·'위키 폴더가 아님'이라고 할 때.
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)
 ---
 
@@ -18,6 +18,8 @@ llmwiki 플러그인은 **프로그램**(이 플러그인 안), **Python 가상�
 2. **프로그램 준비** — 먼저 「처음 한 번 Python 가상환경을 준비해요(1~3분). 권한 확인 창이 뜨면 [허용]을 누르세요」라고 말한 뒤 `llmwiki setup` (timeout 600000).
    - `RESULT: OK`면 다음으로. 이미 준비된 컴퓨터면 금방 끝난다.
    - "Python 3.10 이상도 uv도 없습니다"면 출력의 `해결:` 줄(uv 설치 명령)을 그대로 보여 주고, 사용자가 설치를 허락하면 그 명령을 실행한 뒤 **새 터미널 환경이 필요할 수 있으니** `llmwiki setup`을 한 번 더. 그래도 안 되면 멈춘다.
+2-1. **한글 변환기(Kordoc) 설치** — `llmwiki hwpx --install` (Node.js의 npm으로 `~/.llmwiki/kordoc`에 설치, 이미 있으면 그대로, 1분 안팎). 자료 만들기가 `.md`와 함께 한글 `.hwpx`를 만드는 데 쓴다.
+   - `RESULT: FAIL`이면 출력의 `해결:` 줄을 그대로 보여 주고 **멈추지 말고** 다음 단계로 간다(HWPX만 안 될 뿐 위키·초안은 됨). Node.js가 없다는 내용이면 사용자가 허락할 때만 그 설치 명령을 실행하고 `llmwiki hwpx --install`을 한 번 더.
 3. **위키 폴더 만들기** — `llmwiki new` (wiki/·drafts/·projects/·raw/·llmwiki.yaml·.gitignore·.claude/settings.json, 규칙 파일 CLAUDE.md·AGENTS.md, 샘플 논문 3편, 위키 화면 site/를 만들고 브라우저로 연다. 기존 파일은 그대로).
 4. **점검** — `llmwiki doctor --offline`. FAIL이 있으면 그 줄을 그대로 읽어 주고 멈춘다.
 5. **알리기** (이 순서로, 짧게)

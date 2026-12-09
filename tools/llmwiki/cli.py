@@ -17,6 +17,7 @@ HELP_EPILOG = """자주 쓰는 순서:
   llmwiki meta --refresh <slug>           저자·연도 등 빈 서지 칸만 다시 채우기(서지 사이트가 바빴을 때)
   llmwiki finish <slug>                   related --write + index + log + lint 한 번에 (+ 위키 화면 갱신)
   llmwiki site --open                     브라우저로 내 위키 보기 (site/index.html, (선택) llmwiki serve)
+  llmwiki hwpx drafts/초안.md             초안을 한글(HWPX) 파일로 (Kordoc) · 처음 한 번 llmwiki hwpx --install
 """
 
 
@@ -118,6 +119,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--agent", default="auto", choices=["claude", "codex", "auto"], help="llmwiki.yaml의 agent 값(기본 auto: 실행한 앱에 맞춤)")
     s.add_argument("--no-sample", action="store_true", help="샘플 논문 3편을 넣지 않음")
     s.add_argument("--no-open", action="store_true", help="위키 화면을 브라우저로 열지 않음")
+
+    s = sub.add_parser("hwpx", help="마크다운 초안 → 한글 HWPX (Kordoc) · --install 로 Kordoc 설치")
+    s.add_argument("files", nargs="*", help="변환할 .md 파일들 (같은 이름 .hwpx로 옆에 저장)")
+    s.add_argument("--install", action="store_true", help="Kordoc 설치(이미 있으면 그대로, Node.js 필요)")
+    s.add_argument("--preset", help="Kordoc 공문서 프리셋(보고서·계획서 등). 기본: 학술 초안(--plain)")
+    s.add_argument("--font", default="myeongjo", choices=["myeongjo", "gothic"], help="본문 글꼴 (기본 명조)")
+    s.add_argument("-o", "--output", help="출력 경로(파일 1개일 때)")
 
     sub.add_parser("where", help="(플러그인 방식) 플러그인·스킬·가상환경·공용 실행기 위치 보기")
 
@@ -332,6 +340,9 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
             print(f"위키 화면: {build(ws)['file_url']}")
             return 0
         return _welcome(ws, argparse.Namespace(no_open=args.no_open, json=False))
+
+    if args.cmd == "hwpx":
+        return _hwpx(args)
 
     if args.cmd == "where":
         kit = Path(__file__).resolve().parents[2]
@@ -673,6 +684,39 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
     parser.print_help()
     return 0
+
+
+def _hwpx(args) -> int:
+    from . import hwpx
+    if args.install:
+        r = hwpx.install()
+        if r["ok"]:
+            print(f"Kordoc {'이미 있어요' if r['already'] else '설치했어요'} ✅ {r.get('version', '')} · {r['exe']}")
+        else:
+            print(f"Kordoc을 설치하지 못했어요 ❌ {r['reason']}")
+            print(f"  해결: {r['hint']}")
+            print("  (HWPX만 안 될 뿐, 위키·초안(.md)은 그대로 쓸 수 있어요)")
+        if not args.files:
+            print("RESULT: OK" if r["ok"] else "RESULT: FAIL")
+            return 0 if r["ok"] else 1
+    if not args.files:
+        exe = hwpx.find()
+        print(f"Kordoc: {exe} {hwpx.version(exe)}" if exe else "Kordoc 없음 → llmwiki hwpx --install")
+        return 0 if exe else 1
+    bad = 0
+    for f in args.files:
+        out = Path(args.output) if (args.output and len(args.files) == 1) else None
+        r = hwpx.convert(Path(f), out, preset=args.preset, font=args.font)
+        if r["ok"]:
+            print(f"한글 파일을 만들었어요 ✅ {r['hwpx']}")
+            print(f"HWPX: {r['hwpx']}")
+        else:
+            bad += 1
+            print(f"한글 파일을 만들지 못했어요 ❌ {r['md']} — {r['reason']}")
+            if r["hint"]:
+                print("  " + r["hint"])
+    print("RESULT: OK" if not bad else "RESULT: FAIL")
+    return 0 if not bad else 1
 
 
 def _welcome(ws, args) -> int:

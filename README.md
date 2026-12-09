@@ -14,15 +14,16 @@
 
 | 단계 | 언제 | 채팅에 쓰는 말 | 결과 |
 |---|---|---|---|
-| ①–② 설치 | 컴퓨터마다 **한 번** | `https://github.com/NateYOO/llmwiki-kit 설치해 줘` | 플러그인(전역)·Python 준비·이 폴더를 위키로·샘플 3편 |
+| ①–② 설치 | 컴퓨터마다 **한 번** | `https://github.com/NateYOO/llmwiki-kit 설치해 줘` | 플러그인(전역)·Python 준비·한글 변환기 Kordoc·이 폴더를 위키로·샘플 3편 |
 | ③ 셋업 | 새 위키 폴더마다 (설치 때 폴더가 안 맞았을 때도) | `/llmwiki:wiki-setup` | `wiki/`·`drafts/`·규칙 파일·위키 화면 |
 | ④ 새 세션 | 설치 직후 한 번 | — | `/`에 `wiki-ingest · wiki-query · wiki-synthesize · wiki-view · wiki-setup` |
 | ⑤ 논문 넣기 | 논문마다 | `/llmwiki:wiki-ingest C:\논문\paper.pdf` · Zotero면 `/llmwiki:wiki-ingest 최근 1편` | `wiki/papers/<논문>/` 한국어 7섹션 리뷰·그림·표·관련 논문 |
 | ⑥ 화면 보기 | 언제든 | `/llmwiki:wiki-view` (논문 이름을 붙이면 그 논문, `끄기`) | 브라우저에 논문 목록·리뷰·네트워크 |
 | ⑦ 묻기 | 언제든 | `/llmwiki:wiki-query LLM 튜터의 학습 효과 근거는?` | 근거 꼬리표 달린 채팅 답 + 「참고한 곳」 (파일은 안 만듦) |
-| ⑧ 자료 만들기 | 논문 2편 이상 | 원하는 자료를 그대로 말하기: `/llmwiki:wiki-synthesize 연구계획서 선행연구 절, A4 2쪽` · `10분 발표 개요` · `문헌고찰 표` · `서론 <주제>` · `결합 <논문1> + <논문2>` · `공통한계` | 요청에 맞춘 초안 `drafts/*.md` (위키 화면 「초안·아이디어」에도 보임) |
+| ⑧ 자료 만들기 | 논문 2편 이상 | 원하는 자료를 그대로 말하기: `/llmwiki:wiki-synthesize 연구계획서 선행연구 절, A4 2쪽` · `10분 발표 개요` · `문헌고찰 표` · `서론 <주제>` · `결합 <논문1> + <논문2>` · `공통한계` | 요청에 맞춘 초안 `drafts/*.md` + 한글 파일 `drafts/*.hwpx`(Kordoc, 「md만」이라고 하면 생략) — 위키 화면 「초안·아이디어」에도 보임 |
 
 - Zotero는 선택입니다. 없으면 ⑤에서 PDF 경로를 주면 됩니다.
+- 한글(HWPX) 변환은 [Kordoc](https://github.com/chrisryugj/kordoc)(MIT)이 합니다. 설치·셋업 때 `~/.llmwiki/kordoc`에 자동 설치되고(Node.js 필요), 따로 바꿀 때는 `llmwiki hwpx drafts/초안.md`.
 - 샘플 논문 3편은 「샘플 논문 빼 줘」로 뺄 수 있습니다. 업데이트는 `claude plugin update llmwiki@llmwiki-kit` 뒤 새 세션.
 
 > **이제현 박사님의 Paper Curation 아이디어를 바탕으로 만들었습니다. 감사드립니다.**
