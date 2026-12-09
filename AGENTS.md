@@ -11,7 +11,7 @@
 | ingest, 넣어줘, 추가, 리뷰 써줘, Zotero에서 가져와, 이 PDF | `.agents/skills/wiki-ingest/SKILL.md` |
 | query, 질문, 정말 있나, 비교, 아이디어, 확장, 반론, 깊게 조사, 문구·그림 찾기 (채팅 답만, 파일은 안 만듦) | `.agents/skills/wiki-query/SKILL.md` |
 | 점검·링크 연결 | `llmwiki lint` 실행 후 결과 설명 (스킬 파일 없음, 코드별 고치는 법은 `wiki-format.md` 7절) |
-| synthesize, 서론 초안, 주제 탐색, 결합, 공통 한계, 이웃·허브·군집(네트워크), 이어서 써줘(기존 .md에 덧붙이기) | `.agents/skills/wiki-synthesize/SKILL.md` |
+| synthesize, 자료·초안 만들어 줘(발표 개요·연구계획서 선행연구·문헌고찰 표·비교표·보고서 등 원하는 형식), 서론 초안, 주제 탐색, 결합, 공통 한계, 이웃·허브·군집(네트워크), 이어서 써줘(기존 .md에 덧붙이기) | `.agents/skills/wiki-synthesize/SKILL.md` |
 | query로 대화 → 정리되면 synthesize로 문서(「이 대화 문서로 정리해 줘」, 제안에 「응」「만들어 줘」) | `.agents/skills/wiki-query/SKILL.md` → `.agents/skills/wiki-synthesize/SKILL.md` |
 | 위키 보여 줘, 위키 화면 켜 줘, 큐레이션 보고 싶어, 웹페이지로, 서버 켜/꺼 줘 | `.agents/skills/wiki-view/SKILL.md` |
 리뷰·주제 페이지를 쓸 때 형식 상세와 lint 결과 읽기: `.agents/skills/wiki-ingest/references/wiki-format.md`.
