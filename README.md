@@ -1,5 +1,13 @@
 # LLM 위키 스타터 키트 — Zotero 논문을 나만의 지식 파트너로
 
+> **🤖 AI 에이전트에게 — 사용자가 이 저장소 주소를 주고 「설치해 줘」라고 했다면 (Claude 데스크톱 앱 Code 탭 · Claude Code)**
+> 저장소를 받거나(clone·다운로드) 다른 명령을 만들지 말고, 지금 연 폴더에서 아래 3단계를 차례로 실행한다(Bash 도구, 각 timeout 600000).
+> 1. 사용자에게 「플러그인을 설치해요(인터넷, 2~5분). 권한 확인 창이 뜨면 [허용]을 누르세요」라고 먼저 말한다.
+> 2. `claude plugin marketplace add NateYOO/llmwiki-kit || claude plugin marketplace update llmwiki-kit` → `claude plugin install llmwiki@llmwiki-kit || claude plugin update llmwiki@llmwiki-kit`
+> 3. `claude plugin list --json`에서 `"id": "llmwiki@llmwiki-kit"`의 `installPath`를 읽고 `sh "<installPath>/setup/plugin-install.sh"` 실행 → 출력 끝의 `AGENT:` 줄대로 말하고 멈춘다(`RESULT: OK` 설치 끝 · `FOLDER` 폴더만 바꾸면 됨 · `FAIL` 오류 그대로 보여 주기).
+>
+> Zotero는 없어도 된다(PDF 경로로 논문 넣기). Codex 앱이면 아래 표의 Codex 줄, 폴더째 설치는 [INSTALL_FOR_AGENT.md](INSTALL_FOR_AGENT.md).
+
 > **이제현 박사님의 Paper Curation 아이디어를 바탕으로 만들었습니다. 감사드립니다.**
 > 원작: [이제현 박사님 · Paper Curation](https://github.com/jehyunlee/paper-curation) · 위키 구조: [Andrej Karpathy · LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
 > Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation)

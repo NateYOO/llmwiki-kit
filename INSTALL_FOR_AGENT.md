@@ -6,6 +6,14 @@
 > **에이전트는 이 문서를 따로 받지 않아도 됩니다.** 학생 설치 문장에 첫 명령이 글자 그대로 들어 있고, 그다음 명령은 그 명령의 출력(`AGENT_CMD:` 줄)이 알려 줍니다.
 > 이 문서를 읽어야 할 때의 주소: `{REPO}/raw/main/INSTALL_FOR_AGENT.md` (🔐 인터넷, 사람이 볼 때는 `{REPO}/blob/main/INSTALL_FOR_AGENT.md`).
 
+## 00. 주소만 받았을 때 — 「https://github.com/NateYOO/llmwiki-kit 설치해 줘」 (Claude, 권장)
+학생은 주소와 「설치해 줘」만 말한다. 에이전트는 저장소를 받지 않고(clone 금지) 지금 연 폴더에서 플러그인 방식으로 설치한다. Bash 도구, 각 timeout 600000.
+1. 「플러그인을 설치해요(인터넷, 2~5분). 권한 확인 창이 뜨면 [허용]을 누르세요」
+2. `claude plugin marketplace add NateYOO/llmwiki-kit || claude plugin marketplace update llmwiki-kit` → `claude plugin install llmwiki@llmwiki-kit || claude plugin update llmwiki@llmwiki-kit`
+3. `claude plugin list --json` → `llmwiki@llmwiki-kit`의 `installPath` → `sh "<installPath>/setup/plugin-install.sh"`(가상환경 준비 → 폴더 점검 → `llmwiki new` → `doctor --offline`). 출력 끝의 `AGENT:` 줄대로 말하고 멈춘다.
+   - `RESULT: OK` 끝(새 세션에서 `/llmwiki:…` 스킬 5개) · `RESULT: FOLDER` 프로그램은 설치됨, 빈 폴더(`C:\llmwiki`)를 열고 새 세션에서 `/llmwiki:wiki-setup` · `RESULT: FAIL` 오류 줄 그대로 보여 주고 멈춤.
+Zotero는 선택이다(없으면 `/llmwiki:wiki-ingest <PDF 경로>`).
+
 ## 0. 학생 설치 문장 (저장소: https://github.com/NateYOO/llmwiki-kit)
 ````text
 LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://github.com/NateYOO/llmwiki-kit
