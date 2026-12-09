@@ -8,6 +8,47 @@
 >
 > Zotero는 없어도 된다(PDF 경로로 논문 넣기). Codex 앱이면 아래 표의 Codex 줄, 폴더째 설치는 [INSTALL_FOR_AGENT.md](INSTALL_FOR_AGENT.md).
 
+## 🧭 사용 순서 한눈에 (Claude 데스크톱 앱 · Code 탭)
+
+```mermaid
+flowchart TD
+    A["① 빈 폴더 만들고 열기<br/>예: C:\llmwiki · 맥 ~/llmwiki<br/>(OneDrive·바탕 화면·다운로드 자체는 피하기)"]
+    B["② 새 세션에 한 줄<br/>https://github.com/NateYOO/llmwiki-kit 설치해 줘<br/>→ 권한 창 [허용]"]
+    C{"설치 결과"}
+    D["③ /llmwiki:wiki-setup<br/>(폴더가 안 맞을 때만:<br/>빈 폴더를 열고 다시)"]
+    E["④ 새 세션 열기<br/>/ 를 치면 스킬 5개가 보임"]
+    F["⑤ 논문 넣기<br/>/llmwiki:wiki-ingest PDF 경로<br/>(Zotero가 있으면: 최근 1편)"]
+    G["⑥ 위키 화면 보기<br/>/llmwiki:wiki-view<br/>→ http://127.0.0.1:8765/"]
+    H["⑦ 묻기<br/>/llmwiki:wiki-query 질문<br/>(내 위키 근거만, 채팅 답)"]
+    I["⑧ 자료 만들기<br/>/llmwiki:wiki-synthesize 서론·결합·공통한계 주제<br/>→ drafts/ 에 .md 저장"]
+
+    A --> B --> C
+    C -- "설치 끝 ✅" --> E
+    C -- "폴더만 바꾸면 됨" --> D --> E
+    E --> F --> G
+    G --> H --> I
+    H -- "더 읽을 논문이 필요하면" --> F
+    I -- "논문을 더 넣고 다시" --> F
+
+    classDef once fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b;
+    classDef use fill:#ecfdf5,stroke:#059669,color:#064e3b;
+    class A,B,C,D,E once;
+    class F,G,H,I use;
+```
+
+| 단계 | 언제 | 채팅에 쓰는 말 | 결과 |
+|---|---|---|---|
+| ①–② 설치 | 컴퓨터마다 **한 번** | `https://github.com/NateYOO/llmwiki-kit 설치해 줘` | 플러그인(전역)·Python 준비·이 폴더를 위키로·샘플 3편 |
+| ③ 셋업 | 새 위키 폴더마다 (설치 때 폴더가 안 맞았을 때도) | `/llmwiki:wiki-setup` | `wiki/`·`drafts/`·규칙 파일·위키 화면 |
+| ④ 새 세션 | 설치 직후 한 번 | — | `/`에 `wiki-ingest · wiki-query · wiki-synthesize · wiki-view · wiki-setup` |
+| ⑤ 논문 넣기 | 논문마다 | `/llmwiki:wiki-ingest C:\논문\paper.pdf` · Zotero면 `/llmwiki:wiki-ingest 최근 1편` | `wiki/papers/<논문>/` 한국어 7섹션 리뷰·그림·표·관련 논문 |
+| ⑥ 화면 보기 | 언제든 | `/llmwiki:wiki-view` (논문 이름을 붙이면 그 논문, `끄기`) | 브라우저에 논문 목록·리뷰·네트워크 |
+| ⑦ 묻기 | 언제든 | `/llmwiki:wiki-query LLM 튜터의 학습 효과 근거는?` | 근거 꼬리표 달린 채팅 답 + 「참고한 곳」 (파일은 안 만듦) |
+| ⑧ 자료 만들기 | 논문 2편 이상 | `/llmwiki:wiki-synthesize 서론 <주제>` · `결합 <논문1> + <논문2>` · `공통한계` | `drafts/*.md` (위키 화면 「초안·아이디어」에도 보임) |
+
+- Zotero는 선택입니다. 없으면 ⑤에서 PDF 경로를 주면 됩니다.
+- 샘플 논문 3편은 「샘플 논문 빼 줘」로 뺄 수 있습니다. 업데이트는 `claude plugin update llmwiki@llmwiki-kit` 뒤 새 세션.
+
 > **이제현 박사님의 Paper Curation 아이디어를 바탕으로 만들었습니다. 감사드립니다.**
 > 원작: [이제현 박사님 · Paper Curation](https://github.com/jehyunlee/paper-curation) · 위키 구조: [Andrej Karpathy · LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
 > Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation)
