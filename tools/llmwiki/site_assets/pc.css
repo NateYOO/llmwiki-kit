@@ -8,7 +8,8 @@ body { font-family: -apple-system, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto
 body.home .wrap { max-width: 960px; }
 .pc-hero { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: white; padding: 3rem 2rem; border-radius: 16px; margin-bottom: 2rem; }
 .pc-hero h1 { font-size: 1.8rem; font-weight: 700; margin: 0 0 0.5rem; color: #fff; }
-.pc-hero .subtitle { opacity: 0.85; font-size: 1rem; }
+.pc-hero .subtitle { color: #fff; opacity: 1; font-size: 1rem; }
+.pc-hero .subtitle code { background: rgba(255,255,255,0.16); color: #fff; font-weight: 600; }
 .pc-hero .notice { background: #fff8e1; color: #5d4600; border-radius: 8px; padding: 0.6rem 0.9rem; font-size: 0.85rem; margin: 1rem 0 0; line-height: 1.6; }
 .pc-hero .stats { margin-top: 1.2rem; display: flex; gap: 2.5rem; flex-wrap: wrap; }
 .pc-hero .stat { text-align: center; }
