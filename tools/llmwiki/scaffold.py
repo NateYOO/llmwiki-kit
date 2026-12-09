@@ -159,7 +159,7 @@ DATA_ITEMS = [
 ]
 
 
-def new_workspace(target: Path, agent: str = "claude") -> dict:
+def new_workspace(target: Path, agent: str = "auto") -> dict:
     """빈(또는 기존) 폴더를 위키 데이터 폴더로 만든다(플러그인 방식). 이미 있는 파일은 절대 덮어쓰지 않는다.
     tools/·setup/·스킬은 복사하지 않는다(플러그인에 있음)."""
     from .agentkit import set_agent
@@ -182,7 +182,88 @@ def new_workspace(target: Path, agent: str = "claude") -> dict:
         (target / d).mkdir(parents=True, exist_ok=True)
     if "llmwiki.yaml" in created:
         set_agent(target, agent)
-    return {"status": "ok", "target": str(target), "created": created, "skipped_existing": skipped}
+    rules = write_plugin_rules(target)
+    return {"status": "ok", "target": str(target), "created": created, "skipped_existing": skipped, "rules": rules}
+
+
+# ---------------------------------------------------------------- 플러그인 방식 위키 폴더의 규칙 파일
+# Codex는 연 폴더의 AGENTS.md를, Claude는 CLAUDE.md를 자동으로 읽는다. 플러그인 방식 위키 폴더에는 키트가 없으므로
+# `llmwiki new`가 키트 AGENTS.md를 "플러그인용으로 바꿔 읽는 법" 머리말과 함께 써 둔다(플러그인 업데이트 뒤 new로 다시 맞춤).
+# 경로는 버전 번호가 바뀌어도 그대로인 공용 실행기 ~/.llmwiki/bin/llmwiki 만 쓴다.
+RULES_MARK = "<!-- llmwiki:plugin-rules"
+
+PLUGIN_RULES_HEAD = RULES_MARK + r""" — `llmwiki new`가 만든 파일. 플러그인을 업데이트한 뒤 `llmwiki new`를 다시 하면 새 규칙으로 맞춰진다(직접 고친 내용은 그때 사라짐). -->
+> **llmwiki 플러그인 방식 위키 폴더** — 프로그램·스킬은 llmwiki 플러그인(Claude·Codex)에 있고, 이 폴더에는 데이터만 있다. 아래 규칙은 이렇게 바꿔 읽는다(이 블록이 우선):
+> - CLI `llmwiki <명령>` = macOS·Linux(또는 Windows Git Bash) **`sh ~/.llmwiki/bin/llmwiki <명령>`** · Windows PowerShell **`& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`**. 이 폴더(위키 폴더)에서 실행한다. "찾지 못했어요"·"가상환경 없음" 오류면 wiki-setup 스킬.
+> - 스킬: Claude `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-setup` / Codex `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-setup` (llmwiki 플러그인 스킬). 본문의 `$wiki-…`는 이 이름으로 읽는다.
+>   아래의 `.agents/skills/<스킬>/…` 파일은 플러그인 안에 있다 — 스킬 호출이 안 되면 `llmwiki where`가 알려 주는 스킬 폴더에서 같은 이름의 파일을 읽는다.
+> - 이 폴더에 없는 것: `tools/` · `setup/` · `examples/` · `.agents/`(모두 플러그인 안). `llmwiki init`은 쓰지 않는다(키트 폴더 방식용).
+
+"""
+
+PLUGIN_CLAUDE = RULES_MARK + r""" — `llmwiki new`가 만든 파일 -->
+# CLAUDE.md — llmwiki 위키 폴더 (Claude 플러그인 방식)
+
+@AGENTS.md
+
+## Claude에서 다른 점 (AGENTS.md보다 이 절이 우선)
+- 스킬은 llmwiki 플러그인의 **`/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-setup`**. AGENTS.md의 `$wiki-…`는 이것으로 읽고, 사용자에게도 이렇게 안내한다.
+- CLI: Bash 도구 `sh ~/.llmwiki/bin/llmwiki <명령>` · Windows PowerShell 도구 `& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`.
+- 승인 창: AGENTS.md의 "곧 승인 창이 뜹니다. [승인]을 누르세요"는 **"곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요"**로 말한다.
+- 셸 명령은 한 번에 최대 10분(600000ms). 길어질 명령은 timeout 600000, 더 길면 백그라운드로.
+- 웹 검색 금지는 `.claude/settings.json`이 WebSearch·WebFetch를 막아 강제한다. 막혀도 우회하지 않는다.
+- 그림·표 PNG는 Read 도구로 직접 열어 본다. 「새 채팅」은 Claude에서 **새 세션**이다.
+"""
+
+
+def plugin_rules_text() -> str:
+    import re
+    body = _norm((KIT_ROOT / "AGENTS.md").read_text(encoding="utf-8")) + "\n"
+    line = ("- CLI는 맨 위 블록의 공용 실행기(`sh ~/.llmwiki/bin/llmwiki` · `& \"$HOME\\.llmwiki\\bin\\llmwiki.cmd\"`)로 "
+            "실행한다(문서의 `llmwiki`를 이렇게 바꿔 실행).")
+    body = re.sub(r"^- macOS/Linux `\./llmwiki <명령>`.*$", lambda m: line, body, count=1, flags=re.M)
+    return PLUGIN_RULES_HEAD + body
+
+
+def _norm(t: str) -> str:
+    return t.replace("\r\n", "\n").strip()
+
+
+def rules_status(target: Path) -> dict:
+    """위키 폴더 규칙 파일 상태: {이름: ok | stale | missing | foreign}."""
+    out = {}
+    for name, want in (("AGENTS.md", plugin_rules_text()), ("CLAUDE.md", PLUGIN_CLAUDE)):
+        f = Path(target) / name
+        if not f.exists():
+            out[name] = "missing"
+            continue
+        have = f.read_text(encoding="utf-8", errors="ignore")
+        if not have.lstrip().startswith(RULES_MARK):
+            out[name] = "foreign"
+        else:
+            out[name] = "ok" if _norm(have) == _norm(want) else "stale"
+    return out
+
+
+def write_plugin_rules(target: Path) -> dict:
+    """AGENTS.md·CLAUDE.md를 플러그인용으로 쓰거나 새 규칙으로 맞춘다. 사용자가 원래 갖고 있던 파일(표지 없음)은
+    덮어쓰지 않고 옆에 AGENTS.llmwiki.md·CLAUDE.llmwiki.md로 둔다. {이름: created | updated | same | side}"""
+    res = {}
+    st = rules_status(target)
+    for name, want in (("AGENTS.md", plugin_rules_text()), ("CLAUDE.md", PLUGIN_CLAUDE)):
+        dst = Path(target) / name
+        state = st[name]
+        if state == "ok":
+            res[name] = "same"
+            continue
+        if state == "foreign":
+            dst = dst.with_name(name.replace(".md", ".llmwiki.md"))
+            res[name] = "side"
+        else:
+            res[name] = "created" if state == "missing" else "updated"
+        with open(dst, "w", encoding="utf-8", newline="\n") as f:
+            f.write(want)
+    return res
 
 
 def restore_sample(root: Path, overwrite: bool = False) -> dict:

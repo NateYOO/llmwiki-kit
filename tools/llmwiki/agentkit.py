@@ -36,8 +36,8 @@ def name(cfg: dict | None = None) -> str:
 
 def _prefix(cfg: dict | None = None) -> str:
     k = kind(cfg)
-    if k == "claude" and os.environ.get("LLMWIKI_PLUGIN") == "1":
-        return "/" + PLUGIN_NAME + ":"   # Claude 플러그인 스킬: /llmwiki:wiki-query
+    if os.environ.get("LLMWIKI_PLUGIN") == "1":   # 플러그인 스킬: Claude /llmwiki:wiki-query · Codex $llmwiki:wiki-query
+        return ("/" if k == "claude" else "$") + PLUGIN_NAME + ":"
     return AGENTS[k]["prefix"]
 
 
@@ -47,8 +47,8 @@ def call(skill: str, cfg: dict | None = None) -> str:
 
 
 def ask_prefix(text: str, cfg: dict | None = None) -> str:
-    """`$wiki-…`로 쓴 문장을 지금 에이전트의 호출 기호로 바꾼다."""
-    if kind(cfg) != "claude":
+    """`$wiki-…`로 쓴 문장을 지금 에이전트(·플러그인)의 호출 기호로 바꾼다."""
+    if kind(cfg) != "claude" and os.environ.get("LLMWIKI_PLUGIN") != "1":
         return text
     return re.sub(r"\$(wiki-(?:ingest|query|synthesize))", lambda m: _prefix(cfg) + m.group(1), text)
 
@@ -71,11 +71,38 @@ def to_claude(text: str) -> str:
 PLUGIN_HEADER = r"""
 > **Claude 플러그인(llmwiki)으로 실행 중 — 아래 글의 경로·명령은 이렇게 바꿔 읽는다(이 블록이 본문보다 우선):**
 > - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `/llmwiki:wiki-setup`」이라고 말하고 멈춘다.
-> - 규칙서 `AGENTS.md` = `${CLAUDE_PLUGIN_ROOT}/AGENTS.md` — **작업 전에 한 번 읽는다**(위키 폴더에는 AGENTS.md가 없어도 된다). 그 안의 CLI 경로·스킬 경로도 이 블록대로 바꿔 읽는다.
-> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `"${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
+> - 규칙은 위키 폴더의 `CLAUDE.md`→`AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
+> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
 > - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize`
 > - "가상환경 없음"·"아직 준비가 안 됐어요" 오류면 `/llmwiki:wiki-setup`을 안내하고 멈춘다. 웹 검색 금지는 그대로.
 """
+
+CODEX_HEADER = r"""
+> **Codex 플러그인(llmwiki)으로 실행 중 — 아래 글의 경로·명령은 이렇게 바꿔 읽는다(이 블록이 본문보다 우선):**
+> - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `$llmwiki:wiki-setup`」이라고 말하고 멈춘다.
+> - 규칙은 위키 폴더의 `AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
+> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = macOS·Linux **`sh ~/.llmwiki/bin/llmwiki <명령>`** · Windows PowerShell **`& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`**. 위키 폴더(연 폴더)에서 실행한다.
+>   "찾지 못했어요"·"가상환경 없음"·파일이 없다는 오류면 `$llmwiki:wiki-setup`을 안내하고 멈춘다.
+> - 이 글 속 상대 경로(`../wiki-ingest/references/…` 등)는 **이 SKILL.md가 있는 폴더 기준**이다. 다른 스킬 = `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize`. 웹 검색 금지는 그대로.
+"""
+
+CODEX_DIR = "codex-skills"
+
+
+def _insert_header(text: str, header: str, extra_fm: str = "") -> str:
+    """SKILL.md의 frontmatter에 extra_fm을 붙이고, 첫 제목(# …) 바로 뒤에 안내 블록을 넣는다."""
+    if not text.startswith("---"):
+        return header + text
+    end = text.index("\n---", 3)
+    fm, body = text[:end] + extra_fm, text[end + 4:]
+    stripped = body.lstrip("\n")
+    if stripped.startswith("# "):
+        eol = body.find("\n", len(body) - len(stripped))
+        eol = len(body) if eol < 0 else eol
+        body = body[:eol] + "\n" + header + body[eol:]
+    else:
+        body = header + body
+    return fm + "\n---" + body
 
 
 def to_plugin(text: str, is_skill_md: bool) -> str:
@@ -84,19 +111,20 @@ def to_plugin(text: str, is_skill_md: bool) -> str:
     text = text.replace(SRC_DIR + "/", "${CLAUDE_PLUGIN_ROOT}/" + PLUGIN_DIR + "/")
     text = text.replace("../wiki-ingest/references/", "${CLAUDE_PLUGIN_ROOT}/" + PLUGIN_DIR + "/wiki-ingest/references/")
     text = _CALL_RE.sub(r"/" + PLUGIN_NAME + r":\1", text)
-    if is_skill_md and text.startswith("---"):
-        end = text.index("\n---", 3)
-        fm, body = text[:end], text[end + 4:]
-        fm += ('\nallowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), '
-               'PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)')
-        stripped = body.lstrip("\n")
-        if stripped.startswith("# "):   # 첫 제목(# …) 바로 뒤에 안내 블록
-            eol = body.find("\n", len(body) - len(stripped))
-            eol = len(body) if eol < 0 else eol
-            body = body[:eol] + "\n" + PLUGIN_HEADER + body[eol:]
-        else:
-            body = PLUGIN_HEADER + body
-        text = fm + "\n---" + body
+    if is_skill_md:
+        text = _insert_header(text, PLUGIN_HEADER,
+                              '\nallowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), '
+                              'PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)')
+    return text
+
+
+def to_codex_plugin(text: str, is_skill_md: bool) -> str:
+    """Codex용 스킬 글을 Codex 플러그인용으로: `.agents/skills/<스킬>/…` → SKILL.md 기준 상대 경로(`../<스킬>/…`),
+    SKILL.md에는 플러그인 안내 블록(공용 실행기 ~/.llmwiki/bin/llmwiki)을 넣는다. 호출은 `$llmwiki:wiki-…`(Codex가 플러그인 스킬에 붙이는 이름)."""
+    text = text.replace(SRC_DIR + "/", "../")
+    text = _CALL_RE.sub(r"$" + PLUGIN_NAME + r":\1", text)
+    if is_skill_md:
+        text = _insert_header(text, CODEX_HEADER)
     return text
 
 
@@ -104,6 +132,8 @@ def _targets(root: Path) -> list[tuple[str, Path]]:
     out = [("claude", root / CLAUDE_DIR)]
     if (root / ".claude-plugin" / "plugin.json").exists():
         out.append(("plugin", root / PLUGIN_DIR))
+    if (root / ".codex-plugin" / "plugin.json").exists():
+        out.append(("codex-plugin", root / CODEX_DIR))
     return out
 
 
@@ -127,9 +157,13 @@ def _pairs(root: Path):
 def _expected(target: str, src: Path) -> bytes:
     if src.suffix.lower() in (".md", ".txt", ".yaml", ".yml"):
         t = src.read_text(encoding="utf-8")
-        t = to_claude(t) if target == "claude" else to_plugin(t, src.name == "SKILL.md")
+        t = (to_claude(t) if target == "claude" else to_plugin(t, src.name == "SKILL.md") if target == "plugin"
+             else to_codex_plugin(t, src.name == "SKILL.md"))
         return t.encode("utf-8")
     return src.read_bytes()
+
+
+_LABEL = {"claude": CLAUDE_DIR, "plugin": PLUGIN_DIR, "codex-plugin": CODEX_DIR}
 
 
 def _stale(root: Path):
@@ -141,7 +175,7 @@ def _stale(root: Path):
 
 def stale_skills(root: Path) -> list[str]:
     """Claude용 사본(.claude/skills/, 키트 저장소면 플러그인 skills/도) 중 원본과 어긋난 파일 목록."""
-    return [(CLAUDE_DIR if t == "claude" else PLUGIN_DIR) + "/" + rel.as_posix() for t, rel, _, _ in _stale(root)]
+    return [_LABEL[t] + "/" + rel.as_posix() for t, rel, _, _ in _stale(root)]
 
 
 def sync_skills(root: Path) -> list[str]:
@@ -152,7 +186,7 @@ def sync_skills(root: Path) -> list[str]:
         dst.parent.mkdir(parents=True, exist_ok=True)
         with open(dst, "wb") as f:
             f.write(want)
-        changed.append((CLAUDE_DIR if t == "claude" else PLUGIN_DIR) + "/" + rel.as_posix())
+        changed.append(_LABEL[t] + "/" + rel.as_posix())
     return changed
 
 

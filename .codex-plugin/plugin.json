@@ -1,0 +1,19 @@
+{
+  "name": "llmwiki",
+  "version": "0.3.0",
+  "description": "Zotero 논문을 내 연구 폴더의 LLM 위키로 — 논문 넣기(한국어 7섹션 리뷰)·근거 있는 질문·서론 초안. 이제현 박사님 Paper Curation 기반.",
+  "author": { "name": "NateYOO", "url": "https://github.com/NateYOO" },
+  "homepage": "https://github.com/NateYOO/llmwiki-kit",
+  "repository": "https://github.com/NateYOO/llmwiki-kit",
+  "license": "MIT",
+  "keywords": ["zotero", "paper", "wiki", "research", "korean"],
+  "skills": "./codex-skills/",
+  "interface": {
+    "displayName": "LLM 위키 (Zotero 논문 위키)",
+    "shortDescription": "Zotero 논문을 내 폴더의 LLM 위키로 — $llmwiki:wiki-setup 으로 시작",
+    "longDescription": "위키로 쓸 폴더를 열고 $llmwiki:wiki-setup(「이 폴더를 위키로 만들어 줘」) → $llmwiki:wiki-ingest 최근 1편 · $llmwiki:wiki-query <질문> · $llmwiki:wiki-synthesize 서론 <주제>. macOS·Windows 지원.",
+    "developerName": "NateYOO",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/NateYOO/llmwiki-kit"
+  }
+}

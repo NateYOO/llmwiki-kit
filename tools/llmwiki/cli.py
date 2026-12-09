@@ -109,15 +109,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--append-agents", action="store_true", help="기존 AGENTS.md가 있으면 끝에 'AGENTS.llmwiki.md를 따르라' 안내 블록만 덧붙임")
     s.add_argument("--no-sample", action="store_true", help="examples/sample-wiki 복사 생략")
 
-    s = sub.add_parser("agent", help="쓰는 에이전트 정하기(codex|claude|auto) + Claude용 스킬 사본(.claude/skills) 맞추기")
+    s = sub.add_parser("agent", help="쓰는 에이전트 정하기(codex|claude|auto) + Claude·플러그인용 스킬 사본 맞추기")
     s.add_argument("kind", nargs="?", choices=["codex", "claude", "auto", "sync"],
                    help="codex/claude/auto: llmwiki.yaml의 agent 값을 바꾸고 스킬 사본을 맞춤 · sync: 사본만 맞춤 · 생략: 지금 상태 보기")
 
     s = sub.add_parser("new", help="(플러그인 방식) 이 폴더를 위키 데이터 폴더로: wiki/·drafts/·projects/·raw/·llmwiki.yaml (덮어쓰지 않음)")
     s.add_argument("folder", nargs="?", default=".", help="위키로 만들 폴더(기본: 지금 폴더)")
-    s.add_argument("--agent", default="claude", choices=["claude", "codex", "auto"], help="llmwiki.yaml의 agent 값(기본 claude)")
+    s.add_argument("--agent", default="auto", choices=["claude", "codex", "auto"], help="llmwiki.yaml의 agent 값(기본 auto: 실행한 앱에 맞춤)")
     s.add_argument("--no-sample", action="store_true", help="샘플 논문 3편을 넣지 않음")
     s.add_argument("--no-open", action="store_true", help="위키 화면을 브라우저로 열지 않음")
+
+    sub.add_parser("where", help="(플러그인 방식) 플러그인·스킬·가상환경·공용 실행기 위치 보기")
 
     s = sub.add_parser("sample", help="복구용 샘플 위키(3편)를 wiki/에 복사 (같은 이름은 건너뜀) · --remove 로 샘플만 빼기")
     s.add_argument("--overwrite", action="store_true", help="같은 slug가 있어도 덮어씀")
@@ -315,14 +317,33 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         if res["status"] != "ok":
             print(res["message"])
             return 2
-        print(f"위키 폴더를 만들었어요 ✅ {res['target']}")
+        existed = "llmwiki.yaml" in res["skipped_existing"]
+        print(("이미 위키 폴더예요 — 빠진 것만 채우고 규칙 파일을 맞췄어요 ✅ " if existed else "위키 폴더를 만들었어요 ✅ ") + res["target"])
         print(f"  새로 만든 것 {len(res['created'])}개" + (f" · 이미 있어서 그대로 둔 것: {', '.join(res['skipped_existing'])}" if res["skipped_existing"] else ""))
+        words = {"created": "만듦", "updated": "새 규칙으로 맞춤", "same": "최신", "side": "원래 파일이 있어 옆에 *.llmwiki.md로 둠"}
+        print("  규칙 파일: " + " · ".join(f"{k} {words[v]}" for k, v in res["rules"].items()))
+        if "side" in res["rules"].values():
+            print("  ※ 원래 있던 AGENTS.md/CLAUDE.md는 그대로 뒀어요. 키트 규칙을 쓰려면 *.llmwiki.md 내용을 원래 파일 끝에 붙여 넣으세요.")
         ws = find_workspace(res["target"])
+        if existed:   # 규칙 갱신용으로 다시 부른 경우: 샘플을 다시 넣지 않는다
+            return 0
         if args.no_sample:
             from .site import build
             print(f"위키 화면: {build(ws)['file_url']}")
             return 0
         return _welcome(ws, argparse.Namespace(no_open=args.no_open, json=False))
+
+    if args.cmd == "where":
+        kit = Path(__file__).resolve().parents[2]
+        home = Path.home() / ".llmwiki"
+        print(f"플러그인(키트) 폴더   {kit}")
+        print(f"스킬 (Claude)         {kit / 'skills'}")
+        print(f"스킬 (Codex)          {kit / 'codex-skills'}")
+        print(f"스킬 원본(폴더 방식)  {kit / '.agents' / 'skills'}")
+        print(f"규칙서 원본           {kit / 'AGENTS.md'}")
+        print(f"가상환경              {os.environ.get('LLMWIKI_VENV') or home / 'venv'}")
+        print(f"공용 실행기           {home / 'bin' / ('llmwiki.cmd' if os.name == 'nt' else 'llmwiki')}")
+        return 0
 
     if args.cmd == "doctor":
         from .doctor import run
@@ -701,11 +722,11 @@ def _agent(ws, args) -> int:
     if args.kind in ("claude", "auto", "sync") or (args.kind is None and (root / "CLAUDE.md").exists()):
         if args.kind is None:
             stale = agentkit.stale_skills(root)
-            print(("Claude용 스킬 사본(.claude/skills) 최신 ✅" if not stale
+            print(("Claude·플러그인용 스킬 사본 최신 ✅" if not stale
                    else f"Claude용 스킬 사본이 원본(.agents/skills)과 달라요 {len(stale)}개 → llmwiki agent sync"))
         else:
             changed = agentkit.sync_skills(root)
-            print(f"Claude용 스킬 사본(.claude/skills)을 맞췄어요: {len(changed)}개 바꿈" if changed else "Claude용 스킬 사본(.claude/skills) 이미 최신 ✅")
+            print(f"Claude·플러그인용 스킬 사본을 맞췄어요: {len(changed)}개 바꿈" if changed else "Claude·플러그인용 스킬 사본 이미 최신 ✅")
     if args.kind is None:
         print(f"지금 에이전트: {agentkit.name(ws.config)} (llmwiki.yaml agent: {ws.config.get('agent', 'auto')}) · 스킬 호출 예: {agentkit.call('wiki-ingest', ws.config)} 최근 1편")
     if args.kind in ("codex", "claude", "auto") and (ws.root / "site" / "index.html").exists():

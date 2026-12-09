@@ -50,8 +50,19 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
         ok("llmwiki 플러그인", str(kit))
         for rel in ("llmwiki.yaml", "wiki/index.md", "wiki/log.md"):
             (ok if (ws.root / rel).exists() else fail)(rel, "" if (ws.root / rel).exists() else "없음 → llmwiki new (기존 파일은 그대로)")
-        for rel in ("AGENTS.md", "skills/wiki-ingest/SKILL.md", "skills/wiki-query/SKILL.md", "skills/wiki-synthesize/SKILL.md"):
-            (ok if (kit / rel).exists() else fail)("플러그인 " + rel, "" if (kit / rel).exists() else "없음 → 플러그인을 다시 설치(/plugin)")
+        for rel in ("AGENTS.md", "skills/wiki-ingest/SKILL.md", "codex-skills/wiki-ingest/SKILL.md"):
+            (ok if (kit / rel).exists() else fail)("플러그인 " + rel, "" if (kit / rel).exists() else "없음 → 플러그인을 다시 설치")
+        from .scaffold import rules_status
+        words = {"ok": "최신", "stale": "플러그인보다 오래됨", "missing": "없음", "foreign": "원래 있던 파일(키트 규칙 없음)"}
+        for name, st in rules_status(ws.root).items():
+            if st == "ok":
+                ok("규칙 파일 " + name, "최신")
+            elif st == "foreign" and (ws.root / name.replace(".md", ".llmwiki.md")).exists():
+                warn("규칙 파일 " + name, f"원래 있던 파일이라 키트 규칙은 {name.replace('.md', '.llmwiki.md')}에 있어요 → 그 내용을 원래 파일 끝에 붙여 넣으세요")
+            else:
+                warn("규칙 파일 " + name, words[st] + " → llmwiki new (이 폴더에서, 데이터는 그대로)")
+        shim = Path.home() / ".llmwiki" / "bin" / ("llmwiki.cmd" if os.name == "nt" else "llmwiki")
+        (ok if shim.exists() else warn)("공용 실행기", str(shim) if shim.exists() else f"{shim} 없음 → wiki-setup 스킬(또는 플러그인 bin/llmwiki setup)")
         try:
             probe = ws.wiki / ".llmwiki_write_test"
             probe.write_text("ok", encoding="utf-8")

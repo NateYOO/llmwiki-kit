@@ -1,15 +1,15 @@
 ---
 name: wiki-synthesize
 description: 위키 종합(synthesize). 여러 논문을 엮어 문서 파일(.md)을 drafts/ 또는 projects/<주제>/에 만들고, 위키 화면(초안·아이디어)에도 나타나요. 서론 초안·주제 탐색·아이디어 결합·공통 한계·이어쓰기(기존 .md에 덧붙이기), 네트워크 질문(이웃·덩어리 서론·미해결 빈틈·군집 결합·허브).
-allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)
 ---
 
 # wiki-synthesize — 여러 논문을 엮어 내 연구로
 
 > **Claude 플러그인(llmwiki)으로 실행 중 — 아래 글의 경로·명령은 이렇게 바꿔 읽는다(이 블록이 본문보다 우선):**
 > - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `/llmwiki:wiki-setup`」이라고 말하고 멈춘다.
-> - 규칙서 `AGENTS.md` = `${CLAUDE_PLUGIN_ROOT}/AGENTS.md` — **작업 전에 한 번 읽는다**(위키 폴더에는 AGENTS.md가 없어도 된다). 그 안의 CLI 경로·스킬 경로도 이 블록대로 바꿔 읽는다.
-> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `"${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
+> - 규칙은 위키 폴더의 `CLAUDE.md`→`AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
+> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
 > - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize`
 > - "가상환경 없음"·"아직 준비가 안 됐어요" 오류면 `/llmwiki:wiki-setup`을 안내하고 멈춘다. 웹 검색 금지는 그대로.
 

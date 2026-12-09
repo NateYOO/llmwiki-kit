@@ -1,15 +1,15 @@
 ---
 name: wiki-query
 description: 위키에 묻기(query). 내 위키 안 자료만으로 근거 답변·사실 확인·비교·아이디어·연구 확장·질문 다듬기·방법 고르기·반론 찾기·깊게 조사, 문구·그림 찾기, 내 글 이어쓰기. 웹 검색 금지, 답 끝에 항상 「참고한 곳」. 채팅으로 답하고 파일은 만들지 않아요. 정리가 필요하면 synthesize로 넘겨요.
-allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)
 ---
 
 # wiki-query — 내 위키(내 논문 큐레이션)만 조합해 답하기
 
 > **Claude 플러그인(llmwiki)으로 실행 중 — 아래 글의 경로·명령은 이렇게 바꿔 읽는다(이 블록이 본문보다 우선):**
 > - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `/llmwiki:wiki-setup`」이라고 말하고 멈춘다.
-> - 규칙서 `AGENTS.md` = `${CLAUDE_PLUGIN_ROOT}/AGENTS.md` — **작업 전에 한 번 읽는다**(위키 폴더에는 AGENTS.md가 없어도 된다). 그 안의 CLI 경로·스킬 경로도 이 블록대로 바꿔 읽는다.
-> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `"${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
+> - 규칙은 위키 폴더의 `CLAUDE.md`→`AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
+> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
 > - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize`
 > - "가상환경 없음"·"아직 준비가 안 됐어요" 오류면 `/llmwiki:wiki-setup`을 안내하고 멈춘다. 웹 검색 금지는 그대로.
 

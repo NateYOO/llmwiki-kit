@@ -149,7 +149,7 @@ function Copy-KitFile([string]$Src, [string]$Dst) {
     foreach ($f in $files) {
         $rel = $f.FullName.Substring($Src.Length).TrimStart('\', '/')
         # 플러그인 전용 파일(.claude-plugin·skills·hooks·bin)은 폴더 방식 설치에 복사하지 않는다
-        if ($rel -match '^(\.git|\.venv|\.claude-plugin|skills|hooks|bin)([\\/]|$)' -or $rel -match '__pycache__') { continue }
+        if ($rel -match '^(\.git|\.venv|\.claude-plugin|\.codex-plugin|skills|codex-skills|bin)([\\/]|$)' -or $rel -match '__pycache__') { continue }
         $dest = Join-Path $Dst $rel
         if (Test-Path -LiteralPath $dest) {
             if ($special.ContainsKey($rel)) {

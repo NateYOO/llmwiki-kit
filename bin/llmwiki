@@ -1,52 +1,70 @@
 #!/bin/sh
-# llmwiki 플러그인 실행기 (Claude 플러그인 방식, macOS·Linux·Windows Git Bash).
+# llmwiki 플러그인 실행기 (Claude·Codex 플러그인 방식, macOS·Linux·Windows Git Bash).
 # 프로그램(tools/)은 이 플러그인 폴더에, Python 가상환경은 ~/.llmwiki/venv(모든 위키 폴더가 함께 씀),
 # 위키 데이터는 지금 연 폴더(wiki/ + llmwiki.yaml)에 있다.
-#   "<플러그인>/bin/llmwiki" setup        가상환경 만들기/고치기 (uv가 있으면 uv, 없으면 python -m venv)
-#   "<플러그인>/bin/llmwiki" <명령> …     llmwiki CLI (doctor · new · zotero next · finish · site …)
+#   sh "<플러그인>/bin/llmwiki" setup     가상환경 만들기/고치기 + 공용 실행기 ~/.llmwiki/bin/llmwiki 설치
+#   sh "<플러그인>/bin/llmwiki" <명령> …  llmwiki CLI (doctor · new · where · zotero next · finish · site …)
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VENV="${LLMWIKI_VENV:-$HOME/.llmwiki/venv}"
-PY="$VENV/bin/python"
-[ -x "$PY" ] || [ ! -f "$VENV/Scripts/python.exe" ] || PY="$VENV/Scripts/python.exe"
+HOME_DIR="$HOME/.llmwiki"
+VENV="${LLMWIKI_VENV:-$HOME_DIR/venv}"
 REQ="$DIR/setup/requirements.txt"
 
-find_base_python() {
-  for c in python3 python "py -3"; do
-    if $c -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then echo "$c"; return 0; fi
+venv_python() {
+  if [ -x "$VENV/bin/python" ]; then echo "$VENV/bin/python"
+  elif [ -f "$VENV/Scripts/python.exe" ]; then echo "$VENV/Scripts/python.exe"
+  else return 1; fi
+}
+
+find_uv() {
+  for c in uv "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv" /opt/homebrew/bin/uv /usr/local/bin/uv; do
+    command -v "$c" >/dev/null 2>&1 && { command -v "$c"; return 0; }
   done
   return 1
 }
 
+find_base_python() {
+  for c in python3 python; do
+    p="$(command -v "$c" 2>/dev/null)" || continue
+    # macOS: 개발자 도구가 없으면 /usr/bin/python3는 설치 창만 띄우는 껍데기 → 건너뜀
+    if [ "$(uname -s)" = "Darwin" ] && [ "$p" = "/usr/bin/python3" ] && ! xcode-select -p >/dev/null 2>&1; then continue; fi
+    if "$p" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then echo "$p"; return 0; fi
+  done
+  return 1
+}
+
+install_shim() {
+  mkdir -p "$HOME_DIR/bin" || return 1
+  cp "$DIR/bin/shim/llmwiki" "$HOME_DIR/bin/llmwiki" && chmod +x "$HOME_DIR/bin/llmwiki"
+  cp "$DIR/bin/shim/llmwiki.cmd" "$HOME_DIR/bin/llmwiki.cmd" 2>/dev/null
+  echo "[llmwiki] 공용 실행기: $HOME_DIR/bin/llmwiki"
+}
+
 if [ "${1:-}" = "setup" ]; then
-  echo "[llmwiki] 가상환경 준비: $VENV (1~3분)"
+  echo "[llmwiki] 가상환경 준비: $VENV (처음 1~3분)"
   mkdir -p "$(dirname "$VENV")" || exit 4
-  if [ -x "$PY" ] && "$PY" -c 'import fitz, yaml' >/dev/null 2>&1; then
-    echo "[llmwiki] 이미 준비됨 — 패키지만 확인합니다"
-  fi
-  if command -v uv >/dev/null 2>&1; then
-    [ -x "$PY" ] || uv venv "$VENV" --python 3.12 || { echo "[llmwiki] uv venv 실패" >&2; exit 4; }
-    [ -x "$PY" ] || PY="$VENV/Scripts/python.exe"
-    uv pip install --python "$PY" -r "$REQ" || uv pip install --python "$PY" -r "$REQ" || { echo "[llmwiki] 패키지 설치 실패(인터넷 확인)" >&2; exit 6; }
+  if UV="$(find_uv)"; then
+    PY="$(venv_python)" || { "$UV" venv "$VENV" --python 3.12 || { echo "[llmwiki] uv venv 실패" >&2; exit 4; }; PY="$(venv_python)"; }
+    "$UV" pip install --python "$PY" -r "$REQ" || "$UV" pip install --python "$PY" -r "$REQ" || { echo "[llmwiki] 패키지 설치 실패(인터넷 확인)" >&2; exit 6; }
   else
     BASE="$(find_base_python)" || {
       echo "[llmwiki] Python 3.10 이상도 uv도 없습니다." >&2
-      echo "  해결: uv를 설치한 뒤 다시 하세요 — macOS: curl -LsSf https://astral.sh/uv/install.sh | sh  ·  Windows(PowerShell): irm https://astral.sh/uv/install.ps1 | iex" >&2
+      echo "  해결(uv 설치 후 다시 setup): macOS·Linux  curl -LsSf https://astral.sh/uv/install.sh | sh   ·   Windows PowerShell  irm https://astral.sh/uv/install.ps1 | iex" >&2
       exit 3; }
-    [ -x "$PY" ] || $BASE -m venv "$VENV" || { echo "[llmwiki] 가상환경 만들기 실패" >&2; exit 4; }
-    [ -x "$VENV/bin/python" ] && PY="$VENV/bin/python" || PY="$VENV/Scripts/python.exe"
+    PY="$(venv_python)" || { "$BASE" -m venv "$VENV" || { echo "[llmwiki] 가상환경 만들기 실패" >&2; exit 4; }; PY="$(venv_python)"; }
     "$PY" -m pip install --disable-pip-version-check -q -r "$REQ" || { echo "[llmwiki] 패키지 설치 실패(인터넷 확인)" >&2; exit 6; }
   fi
+  install_shim || { echo "[llmwiki] 공용 실행기 복사 실패: $HOME_DIR/bin" >&2; exit 4; }
   echo "[llmwiki] 준비 완료 ✅ $PY"
   echo "RESULT: OK"
   exit 0
 fi
 
-if [ ! -x "$PY" ]; then
+PY="$(venv_python)" || {
   echo "[llmwiki] 아직 준비가 안 됐어요(가상환경 없음: $VENV)." >&2
-  echo "  해결: 「이 폴더를 위키로 만들어 줘」(/llmwiki:wiki-setup) 또는 \"$DIR/bin/llmwiki\" setup" >&2
+  echo "  해결: 위키 폴더에서 wiki-setup 스킬(Claude /llmwiki:wiki-setup · Codex \$llmwiki:wiki-setup) 또는 sh \"$DIR/bin/llmwiki\" setup" >&2
   exit 3
-fi
+}
 export PYTHONPATH="$DIR/tools${PYTHONPATH:+:$PYTHONPATH}"
-export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 LLMWIKI_PLUGIN=1
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 PYTHONDONTWRITEBYTECODE=1 LLMWIKI_PLUGIN=1
 unset LLMWIKI_ROOT
 exec "$PY" -m llmwiki "$@"

@@ -72,16 +72,19 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 - ZIP·git clone으로 받은 경우: Code 탭에서 그 폴더를 열고 「setup 폴더의 bootstrap 스크립트를 -Agent claude(맥은 --agent claude)로 실행해 줘」.
 - 인식 확인: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize`가 보여야 합니다.
 
-### 1-6. Claude 플러그인으로 설치 (권장, 어느 폴더에서나)
-| 할 일 | 명령 (Claude 입력창) |
-|---|---|
-| 플러그인 설치(한 번) | `/plugin marketplace add NateYOO/llmwiki-kit` → `/plugin install llmwiki@llmwiki-kit` |
-| 위키 폴더 만들기(폴더마다 한 번) | 빈 폴더를 열고 새 세션에서 `/llmwiki:wiki-setup` (= `llmwiki setup` → `llmwiki new` → `llmwiki doctor --offline`) |
-| 스킬 | `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` |
-| 업데이트 / 지우기 | `/plugin marketplace update llmwiki-kit` / `/plugin uninstall llmwiki@llmwiki-kit` |
-- 플러그인 방식에서 CLI는 플러그인 폴더의 `bin/llmwiki`(Windows `bin/llmwiki.cmd`)이고, 가상환경은 `~/.llmwiki/venv`(환경 변수 `LLMWIKI_VENV`로 바꿀 수 있음), 위키 폴더는 **지금 연 폴더**(`wiki/` + `llmwiki.yaml`)입니다. 스킬이 경로를 알아서 씁니다.
-- `llmwiki new [폴더] [--agent claude|codex] [--no-sample] [--no-open]`: 데이터 폴더만 만들기(기존 파일은 그대로).
-- 키트 개발자: `.agents/skills/`를 고친 뒤 `./llmwiki agent sync`가 `.claude/skills/`와 플러그인 `skills/`(wiki-setup 제외)를 함께 다시 만듭니다. 확인은 `claude plugin validate .`.
+### 1-6. 플러그인으로 설치 (권장, 어느 폴더에서나) — Claude·Codex, Windows·macOS
+| 할 일 | Claude (입력창) | Codex |
+|---|---|---|
+| 플러그인 설치(한 번) | `/plugin marketplace add NateYOO/llmwiki-kit` → `/plugin install llmwiki@llmwiki-kit` | 터미널 `codex plugin marketplace add NateYOO/llmwiki-kit` → 앱 **플러그인** 탭에서 설치 또는 `codex plugin add llmwiki@llmwiki-kit` |
+| 위키 폴더 만들기(폴더마다) | 빈 폴더를 열고 새 세션에서 `/llmwiki:wiki-setup` | 빈 폴더를 열고 새 채팅에서 `$llmwiki:wiki-setup` |
+| 스킬 | `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` | `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` |
+| 업데이트 | `/plugin marketplace update llmwiki-kit` | `codex plugin marketplace upgrade llmwiki-kit` |
+| 지우기 | `/plugin uninstall llmwiki@llmwiki-kit` | `codex plugin remove llmwiki@llmwiki-kit` |
+
+- `wiki-setup` = 플러그인의 `bin/llmwiki setup`(가상환경 `~/.llmwiki/venv` + 공용 실행기 `~/.llmwiki/bin/llmwiki`·`llmwiki.cmd`) → `llmwiki new` → `llmwiki doctor --offline`.
+- 플러그인 방식에서 CLI는 **공용 실행기**입니다: macOS·Linux `sh ~/.llmwiki/bin/llmwiki <명령>` · Windows PowerShell `& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`. 설치된 플러그인(Claude·Codex)을 찾아 실행하므로 플러그인이 업데이트돼도 경로가 그대로입니다(`LLMWIKI_PLUGIN_ROOT`로 직접 지정 가능, 가상환경은 `LLMWIKI_VENV`).
+- `llmwiki new [폴더] [--agent auto|claude|codex] [--no-sample] [--no-open]`: 데이터 폴더와 규칙 파일(`AGENTS.md`·`CLAUDE.md`)을 만들기. 이미 위키 폴더면 빠진 것만 채우고 규칙 파일만 새로 맞춤(샘플 다시 안 넣음). `llmwiki where`: 플러그인·스킬·가상환경·공용 실행기 위치.
+- 키트 개발자: `.agents/skills/`를 고친 뒤 `./llmwiki agent sync`가 `.claude/skills/`·`skills/`(Claude 플러그인)·`codex-skills/`(Codex 플러그인)를 함께 다시 만듭니다(`wiki-setup`은 손으로 쓴 것). 확인은 `claude plugin validate .`, 플러그인 버전은 `.claude-plugin/plugin.json`·`.codex-plugin/plugin.json` 둘 다 올립니다.
 
 ## 2. CLI 명령
 | 명령 | 하는 일 | 자주 쓰는 옵션 |

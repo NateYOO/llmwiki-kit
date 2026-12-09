@@ -10,23 +10,14 @@
 2\) 새 채팅에 붙여넣기\
 3\) [승인]
 
-> **Claude 데스크톱 앱(Code 탭)을 쓰나요? → 플러그인이 가장 쉽습니다(권장).** 한 번 설치하면 어느 폴더에서나 `/llmwiki:…` 스킬이 보입니다. [1-4절](#1-4-claude-플러그인으로-설치-권장)을 보세요.
-> 키트를 폴더째 받는 방식도 됩니다: 위 상자 대신 [1-3절](#1-3-claude-데스크톱-앱code-탭으로-설치)의 상자(스킬 호출은 `$` 대신 `/`).
+> **플러그인으로 설치하면 더 쉽습니다(권장, Windows·macOS 공통).** 한 번 설치하면 어느 폴더에서나 스킬이 보이고, 키트를 폴더째 받지 않아도 됩니다. → [1-4절](#1-4-플러그인으로-설치-권장--claudecodex-windowsmacos)
 >
-> ```text
-> /plugin marketplace add NateYOO/llmwiki-kit
-> /plugin install llmwiki@llmwiki-kit
-> ```
-> 그다음 위키로 쓸 빈 폴더(예: `C:\llmwiki`)를 Claude에서 열고 → 새 세션에서 「이 폴더를 위키로 만들어 줘」(`/llmwiki:wiki-setup`).
-
-```text
-LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://github.com/NateYOO/llmwiki-kit
-1) 먼저 저에게 "곧 승인 창이 뜹니다. [승인]을 누르세요"라고 말하고,
-2) 제 컴퓨터에 맞는 아래 한 줄을 샌드박스 밖(승인 요청)으로 글자 그대로 실행한 뒤,
-3) 출력 끝의 RESULT: 줄과 AGENT: 줄이 시키는 대로만 하세요. 다른 명령은 만들지 마세요.
-Windows: [Console]::OutputEncoding=[Text.Encoding]::UTF8; iwr -useb https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-windows.ps1 -OutFile "$env:TEMP\llmwiki-bootstrap.ps1"; powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\llmwiki-bootstrap.ps1" -CheckOnly -RepoUrl https://github.com/NateYOO/llmwiki-kit
-macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-mac.sh -o /tmp/llmwiki-bootstrap.sh && bash /tmp/llmwiki-bootstrap.sh --check-only --repo https://github.com/NateYOO/llmwiki-kit
-```
+> | 앱 | 설치(한 번) | 그다음 위키 폴더를 열고 |
+> |---|---|---|
+> | Claude 데스크톱 앱(Code 탭) | `/plugin marketplace add NateYOO/llmwiki-kit` → `/plugin install llmwiki@llmwiki-kit` | 새 세션에서 `/llmwiki:wiki-setup` |
+> | Codex 앱 | 터미널 `codex plugin marketplace add NateYOO/llmwiki-kit` → 앱의 **플러그인** 탭에서 `llmwiki` 설치(또는 `codex plugin add llmwiki@llmwiki-kit`) | 새 채팅에서 `$llmwiki:wiki-setup` |
+>
+> 위 상자(폴더째 설치)도 그대로 됩니다. Claude에서 폴더째 설치하려면 [1-3절](#1-3-claude-데스크톱-앱code-탭으로-설치)의 상자를 쓰세요(스킬 호출은 `$` 대신 `/`).
 
 ## 0. 한눈에: 이 폴더 = 내 작업 폴더
 
@@ -48,7 +39,7 @@ llmwiki/                        ← ChatGPT 데스크톱 앱(Codex) 또는 Claud
 ├── raw/                        ← Zotero 밖 PDF (선택)
 ├── examples/sample-wiki/       ← 복구용 샘플 위키 3편 (CC BY 4.0)
 ├── tools/  setup/  .venv/      ← 프로그램 (건드리지 않음)
-├── .claude-plugin/ skills/ hooks/ bin/  ← Claude 플러그인용(1-4절). 폴더 방식 설치에는 복사되지 않음
+├── .claude-plugin/ skills/ .codex-plugin/ codex-skills/ bin/  ← 플러그인용(1-4절: Claude·Codex). 폴더 방식 설치에는 복사되지 않음
 └── INSTALL_FOR_AGENT.md        ← 에이전트용 설치 절차
 ```
 
@@ -127,21 +118,38 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 - 이미 Codex용으로 설치한 폴더라면 다시 설치하지 말고, Claude에서 그 폴더를 열어 「`llmwiki agent claude` 실행해 줘」라고만 하세요.
 - 기존 폴더에 `CLAUDE.md`가 이미 있으면 덮어쓰지 않고 키트 것을 `CLAUDE.llmwiki.md`로 옆에 둡니다(`llmwiki init … --append-agents`는 기존 CLAUDE.md 끝에 `@AGENTS.md` 블록만 덧붙임).
 
-### 1-4. Claude 플러그인으로 설치 (권장)
-키트를 폴더째 받지 않고, **프로그램·규칙·스킬은 플러그인에**, **내 논문 위키는 내가 연 폴더에** 둡니다. 한 번 설치하면 어떤 폴더를 열어도 `/llmwiki:…` 스킬이 보입니다.
-1. **플러그인 설치(한 번만)** — Claude 데스크톱 앱 Code 탭 입력창에 두 줄을 차례로 보냅니다(또는 입력창 옆 **+ → 플러그인 추가**에서 마켓플레이스 `NateYOO/llmwiki-kit` 추가 후 `llmwiki` 설치).
-   ```text
-   /plugin marketplace add NateYOO/llmwiki-kit
-   /plugin install llmwiki@llmwiki-kit
-   ```
-   터미널이라면 `claude plugin marketplace add NateYOO/llmwiki-kit` → `claude plugin install llmwiki@llmwiki-kit`.
-2. **위키 폴더 만들기** — 빈 폴더(예: `C:\llmwiki` · `~/llmwiki`, 동기화 폴더 피하기)를 Claude에서 열고 **새 세션**에서 「이 폴더를 위키로 만들어 줘」 또는 `/llmwiki:wiki-setup`.
-   - 처음 한 번 Python 가상환경(`~/.llmwiki/venv`, 모든 위키 폴더가 함께 씀)을 준비합니다(1~3분, 권한 확인 창이 뜨면 [허용]). Python 3.10+ 또는 [uv](https://docs.astral.sh/uv/)가 필요합니다 — 없으면 스킬이 uv 설치 명령을 보여 주고 허락을 구합니다.
-   - 위키 폴더에는 `wiki/`·`drafts/`·`projects/`·`raw/`·`llmwiki.yaml`·`.claude/settings.json`(웹 검색 차단)이 생기고, 샘플 논문 3편과 위키 화면이 열립니다. 기존 파일은 덮어쓰지 않습니다.
-3. **쓰기** — `/llmwiki:wiki-ingest 최근 1편` · `/llmwiki:wiki-query <질문>` · `/llmwiki:wiki-synthesize 서론 <주제>`. 「논문 넣어 줘」처럼 말로 해도 됩니다(세션 시작 때 플러그인이 위키 폴더임을 알려 줌).
-- 업데이트: `/plugin marketplace update llmwiki-kit` (위키 데이터는 그대로). 지우기: `/plugin uninstall llmwiki@llmwiki-kit`.
-- 위키 폴더를 여러 개 만들어도 됩니다(폴더마다 `/llmwiki:wiki-setup`). 폴더 방식(1-3절)으로 설치한 폴더에서는 그 폴더의 `/wiki-…` 스킬을 그대로 쓰면 됩니다.
-- Codex 앱은 플러그인을 쓰지 않습니다 — Codex는 1절 방식 그대로입니다.
+### 1-4. 플러그인으로 설치 (권장) — Claude·Codex, Windows·macOS
+키트를 폴더째 받지 않고, **프로그램·스킬은 플러그인에**, **내 논문 위키(데이터)는 내가 연 폴더에** 둡니다. 한 번 설치하면 어떤 폴더를 열어도 스킬이 보입니다. 같은 저장소가 Claude 플러그인이자 Codex 플러그인입니다.
+
+**1) 플러그인 설치(한 번만)**
+- **Claude 데스크톱 앱(Code 탭)**: 입력창에 두 줄을 차례로 보냅니다(또는 입력창 옆 **+ → 플러그인 추가**에서 마켓플레이스 `NateYOO/llmwiki-kit` 추가 후 `llmwiki` 설치).
+  ```text
+  /plugin marketplace add NateYOO/llmwiki-kit
+  /plugin install llmwiki@llmwiki-kit
+  ```
+  터미널이라면 `claude plugin marketplace add NateYOO/llmwiki-kit` → `claude plugin install llmwiki@llmwiki-kit`.
+- **Codex 앱**: 터미널(Windows PowerShell · macOS 터미널)에서 마켓플레이스를 추가한 뒤, Codex 앱의 **플러그인** 탭에서 `llmwiki`를 설치합니다(터미널로 바로 설치해도 됨).
+  ```text
+  codex plugin marketplace add NateYOO/llmwiki-kit
+  codex plugin add llmwiki@llmwiki-kit
+  ```
+
+**2) 위키 폴더 만들기(폴더마다 한 번)** — 빈 폴더(예: `C:\llmwiki` · `~/llmwiki`, 동기화 폴더 피하기)를 앱에서 열고 새 세션(새 채팅)에서 「이 폴더를 위키로 만들어 줘」 또는 Claude `/llmwiki:wiki-setup` · Codex `$llmwiki:wiki-setup`.
+- 처음 한 번 Python 가상환경(`~/.llmwiki/venv`)과 공용 실행기(`~/.llmwiki/bin/llmwiki`, Windows `llmwiki.cmd`)를 준비합니다(1~3분, 권한·승인 창이 뜨면 [허용]/[승인]). 모든 위키 폴더가 함께 씁니다. Python 3.10+ 또는 [uv](https://docs.astral.sh/uv/)가 필요합니다 — 없으면 스킬이 내 OS에 맞는 uv 설치 명령을 보여 주고 허락을 구합니다(macOS에서 개발자 도구 설치 창이 뜨는 `python3`는 쓰지 않음).
+- 위키 폴더에는 `wiki/`·`drafts/`·`projects/`·`raw/`·`llmwiki.yaml`·`.claude/settings.json`(Claude 웹 검색 차단)과 **규칙 파일 `AGENTS.md`(Codex가 읽음)·`CLAUDE.md`(Claude가 읽음)**이 생기고, 샘플 논문 3편과 위키 화면이 열립니다. 기존 파일은 덮어쓰지 않습니다(원래 있던 AGENTS.md/CLAUDE.md는 그대로 두고 키트 규칙을 `*.llmwiki.md`로 옆에 둠).
+- 한 위키 폴더를 Claude와 Codex에서 번갈아 써도 됩니다.
+
+**3) 쓰기** — 새 세션(새 채팅)을 연 뒤
+| | Claude | Codex |
+|---|---|---|
+| 논문 넣기 | `/llmwiki:wiki-ingest 최근 1편` | `$llmwiki:wiki-ingest 최근 1편` |
+| 질문 | `/llmwiki:wiki-query <질문>` | `$llmwiki:wiki-query <질문>` |
+| 문서로 정리 | `/llmwiki:wiki-synthesize 서론 <주제>` | `$llmwiki:wiki-synthesize 서론 <주제>` |
+
+「논문 넣어 줘」처럼 말로 해도 됩니다(위키 폴더의 규칙 파일이 안내함).
+- **업데이트**: Claude `/plugin marketplace update llmwiki-kit` · Codex `codex plugin marketplace upgrade llmwiki-kit`. 그다음 위키 폴더에서 「`llmwiki new` 실행해 줘」(규칙 파일만 새로 맞춤, 데이터는 그대로 — `llmwiki doctor`가 '오래됨'으로 알려 줌).
+- **지우기**: Claude `/plugin uninstall llmwiki@llmwiki-kit` · Codex `codex plugin remove llmwiki@llmwiki-kit`. 위키 폴더와 `~/.llmwiki`는 그대로 남습니다.
+- 폴더 방식(1절·1-3절)으로 설치한 폴더에서는 그 폴더의 `$wiki-…`/`/wiki-…` 스킬을 그대로 쓰면 됩니다.
 
 ## 2. 인식 확인 (설치 후 새 채팅에서)
 ```

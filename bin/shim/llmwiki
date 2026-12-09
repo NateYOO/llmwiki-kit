@@ -1,0 +1,17 @@
+#!/bin/sh
+# llmwiki 공용 실행기 (macOS·Linux·Windows Git Bash). `llmwiki setup`이 ~/.llmwiki/bin/ 에 복사한다.
+# 위키 폴더의 규칙서(AGENTS.md)는 이 경로만 쓴다 → 플러그인이 업데이트돼(설치 폴더의 버전 번호가 바뀌어도) 그대로 된다.
+# 설치된 llmwiki 플러그인(Claude·Codex)을 찾아 그 안의 bin/llmwiki를 실행한다. LLMWIKI_PLUGIN_ROOT로 직접 지정 가능.
+ROOT="${LLMWIKI_PLUGIN_ROOT:-}"
+if [ -z "$ROOT" ] || [ ! -f "$ROOT/bin/llmwiki" ]; then
+  ROOT=""
+  for d in "$HOME"/.claude/plugins/cache/*/llmwiki/* "$HOME"/.codex/plugins/cache/*/llmwiki/*; do
+    [ -f "$d/bin/llmwiki" ] && ROOT="$d"
+  done
+fi
+if [ -z "$ROOT" ]; then
+  echo "[llmwiki] 설치된 llmwiki 플러그인을 찾지 못했어요." >&2
+  echo "  해결: 플러그인을 다시 설치한 뒤 위키 폴더에서 wiki-setup 스킬(Claude /llmwiki:wiki-setup · Codex \$llmwiki:wiki-setup)" >&2
+  exit 3
+fi
+exec sh "$ROOT/bin/llmwiki" "$@"

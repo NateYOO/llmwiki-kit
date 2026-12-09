@@ -169,7 +169,7 @@ if [ -n "$KIT" ]; then
   COPIED=0; SKIPPED=0
   while IFS= read -r -d '' f; do
     rel="${f#"$KIT"/}"
-    case "$rel" in .git/*|.venv/*|.claude-plugin/*|skills/*|hooks/*|bin/*|*__pycache__*) continue ;; esac   # 플러그인 전용 파일은 폴더 방식에 복사하지 않음
+    case "$rel" in .git/*|.venv/*|.claude-plugin/*|.codex-plugin/*|skills/*|codex-skills/*|bin/*|*__pycache__*) continue ;; esac   # 플러그인 전용 파일은 폴더 방식에 복사하지 않음
     dst="$TARGET/$rel"
     if [ -e "$dst" ]; then
       case "$rel" in
