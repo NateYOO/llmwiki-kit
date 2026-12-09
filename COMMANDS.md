@@ -196,7 +196,7 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | `[오류] …` (Traceback 없음) | 안내의 `해결:`대로. 자세한 내부 오류가 필요하면 `LLMWIKI_DEBUG=1` |
 | Zotero 검색 0건 | 영어 키워드로, 또는 `--everything` |
 | 스킬이 안 보임 | 연 폴더 맨 위에 AGENTS.md·`.agents/skills/` 확인 → 새 채팅 → 앱 재시작 |
-| (Claude) `/`에 스킬이 안 보임 | 연 폴더 맨 위에 `CLAUDE.md`·`.claude/skills/` 확인 → `llmwiki agent sync` → 새 세션. `llmwiki doctor`의 `CLAUDE.md`·`Claude 스킬` 줄 확인 |
+| (Claude) `/`에 스킬이 안 보임 | ① **키트 폴더 자체를 열었는지**(바깥 폴더를 열면 안 보임 — 프로젝트 스킬) ② 연 폴더 맨 위에 `CLAUDE.md`·`.claude/skills/` 확인 → `llmwiki agent sync` ③ **새 세션**(스킬은 세션 시작 때 읽음). `llmwiki doctor`의 `CLAUDE.md`·`Claude 스킬` 줄 확인 |
 | (Claude) 화면 버튼이 「Codex에게」로 나옴 | `llmwiki agent claude` (화면도 다시 만듦) |
 | 위키가 망가짐 | `llmwiki sample`로 샘플 3편 복구, `llmwiki lint --fix` |
 | 위키 화면이 없음·안 열림 | 채팅에 「위키 화면 열어 줘」(→ `llmwiki site --open`). 자동으로 안 열리면 안내된 `file:///…/site/index.html`을 브라우저 주소창에 붙여넣기 |

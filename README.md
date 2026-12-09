@@ -50,6 +50,9 @@ llmwiki/                        ← ChatGPT 데스크톱 앱(Codex) 또는 Claud
 - (박스에서 codex-cli 0.154.0 `codex debug prompt-input`으로 5가지 배치를 직접 확인했습니다. 앱 버전에 따라 달라질 수 있습니다.)
 
 **Claude(데스크톱 앱 Code 탭 · Claude Code)를 쓰나요?** Claude는 연 폴더의 `CLAUDE.md`와 `.claude/skills/`를 자동으로 읽습니다. 키트에 둘 다 들어 있습니다.
+- **키트 폴더 자체를 열어야 합니다(Codex와 같음).** 스킬 3개는 *프로젝트 스킬*이라 키트 폴더를 연 세션에서만 `/`에 보입니다. 키트를 하위 폴더(예: `내연구/llmwiki/`)에 두고 바깥 폴더 `내연구/`를 열면 **스킬이 안 보입니다** — Code 탭에서 `llmwiki/` 폴더를 골라 새 세션을 여세요.
+- 스킬은 **세션을 시작할 때** 읽습니다. 설치·`llmwiki agent sync`를 한 세션에서는 바로 안 보일 수 있으니 **새 세션**을 여세요.
+- 전역 스킬(`~/.claude/skills/`)로 옮기지 마세요. 스킬이 그 폴더의 `./llmwiki`·`wiki/`·`AGENTS.md`를 쓰기 때문에 다른 폴더에서는 "작업 폴더를 찾지 못했습니다" 오류만 납니다.
 - `CLAUDE.md`는 `@AGENTS.md` 한 줄로 같은 규칙을 가져오고, Claude에서 다른 점(스킬 호출 `/`, 권한 확인 창, 10분 명령 제한)만 덧붙입니다.
 - `.claude/skills/`는 `.agents/skills/`(원본)를 `$`→`/`로 고친 **사본**입니다. 원본을 고치면 `llmwiki agent sync`로 맞추세요(`llmwiki doctor`가 어긋남을 알려 줌).
 - `llmwiki.yaml`의 `agent: auto`(기본)는 Claude 안에서 실행되면 위키 화면 버튼을 「💬 Claude에게 물어보기」·`/wiki-query`로 만듭니다. 고정하려면 `llmwiki agent claude`.
