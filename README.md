@@ -10,31 +10,7 @@
 
 ## 🧭 사용 순서 한눈에 (Claude 데스크톱 앱 · Code 탭)
 
-```mermaid
-flowchart TD
-    A["① 빈 폴더 만들고 열기<br/>예: C:\llmwiki · 맥 ~/llmwiki<br/>(OneDrive·바탕 화면·다운로드 자체는 피하기)"]
-    B["② 새 세션에 한 줄<br/>https://github.com/NateYOO/llmwiki-kit 설치해 줘<br/>→ 권한 창 [허용]"]
-    C{"설치 결과"}
-    D["③ /llmwiki:wiki-setup<br/>(폴더가 안 맞을 때만:<br/>빈 폴더를 열고 다시)"]
-    E["④ 새 세션 열기<br/>/ 를 치면 스킬 5개가 보임"]
-    F["⑤ 논문 넣기<br/>/llmwiki:wiki-ingest PDF 경로<br/>(Zotero가 있으면: 최근 1편)"]
-    G["⑥ 위키 화면 보기<br/>/llmwiki:wiki-view<br/>→ http://127.0.0.1:8765/"]
-    H["⑦ 묻기<br/>/llmwiki:wiki-query 질문<br/>(내 위키 근거만, 채팅 답)"]
-    I["⑧ 자료 만들기<br/>/llmwiki:wiki-synthesize 서론·결합·공통한계 주제<br/>→ drafts/ 에 .md 저장"]
-
-    A --> B --> C
-    C -- "설치 끝 ✅" --> E
-    C -- "폴더만 바꾸면 됨" --> D --> E
-    E --> F --> G
-    G --> H --> I
-    H -- "더 읽을 논문이 필요하면" --> F
-    I -- "논문을 더 넣고 다시" --> F
-
-    classDef once fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b;
-    classDef use fill:#ecfdf5,stroke:#059669,color:#064e3b;
-    class A,B,C,D,E once;
-    class F,G,H,I use;
-```
+<p align="center"><img src="docs/usage-flow.svg" alt="사용 순서: ① 빈 폴더 열기 → ② 주소 주고 설치해 줘 → (③ 셋업) → ④ 새 세션 → ⑤ 논문 넣기 → ⑥ 위키 화면 → ⑦ 묻기 → ⑧ 자료 만들기" width="760"></p>
 
 | 단계 | 언제 | 채팅에 쓰는 말 | 결과 |
 |---|---|---|---|
