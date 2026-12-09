@@ -62,7 +62,7 @@ llmwiki/                        ← ChatGPT 데스크톱 앱(Codex) 또는 Claud
 - 전역 스킬(`~/.claude/skills/`)로 옮기지 마세요. 스킬이 그 폴더의 `./llmwiki`·`wiki/`·`AGENTS.md`를 쓰기 때문에 다른 폴더에서는 "작업 폴더를 찾지 못했습니다" 오류만 납니다.
 - `CLAUDE.md`는 `@AGENTS.md` 한 줄로 같은 규칙을 가져오고, Claude에서 다른 점(스킬 호출 `/`, 권한 확인 창, 10분 명령 제한)만 덧붙입니다.
 - `.claude/skills/`는 `.agents/skills/`(원본)를 `$`→`/`로 고친 **사본**입니다. 원본을 고치면 `llmwiki agent sync`로 맞추세요(`llmwiki doctor`가 어긋남을 알려 줌).
-- `llmwiki.yaml`의 `agent: auto`(기본)는 Claude 안에서 실행되면 위키 화면 버튼을 「💬 Claude에게 물어보기」·`/wiki-query`로 만듭니다. 고정하려면 `llmwiki agent claude`.
+- `llmwiki.yaml`의 `agent: auto`(기본)는 Claude 안에서 실행되면 위키 화면의 안내 문구를 Claude·`/wiki-query`로 만듭니다. 고정하려면 `llmwiki agent claude`.
 
 **macOS Finder에서 `.agents`가 안 보이나요?** 이름이 `.`으로 시작하는 폴더는 숨겨집니다. Finder에서 **Cmd + Shift + .(마침표)** 를 누르면 보입니다(다시 누르면 숨김).
 
@@ -205,7 +205,7 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 | 링크 없는 군집 결합 | `$wiki-synthesize 군집결합` |
 | 허브 논문 | `$wiki-synthesize 허브` |
 결과는 `drafts/`에 저장되고 `wiki/log.md`에 기록됩니다. 모든 문장에 `[근거: 논문slug · 섹션/p.N]`이 붙습니다.
-**위키 화면(브라우저)**: `llmwiki site`가 `site/index.html`을 만듭니다. 이 파일을 브라우저로 열면(서버·인터넷 필요 없음) 논문 목록·연도/주제 필터·검색·논문별 리뷰·그림·관련 논문·원문 페이지·초안을 클릭하며 볼 수 있고, 모든 페이지의 **💬 Codex에게 물어보기** 버튼이 Codex 채팅에 붙여넣을 질문 문장을 복사해 줍니다. 주소로 보기(`llmwiki serve` → http://127.0.0.1:8765/)는 선택입니다.
+**위키 화면(브라우저)**: `llmwiki site`가 `site/index.html`을 만듭니다. 이 파일을 브라우저로 열면(서버·인터넷 필요 없음) 논문 목록·연도/주제 필터·검색·논문별 리뷰·그림·관련 논문·원문 페이지·초안을 클릭하며 볼 수 있습니다. 주소로 보기(`llmwiki serve` → http://127.0.0.1:8765/)는 선택입니다.
 샘플로 연습하려면: `llmwiki sample` (3편이 `wiki/`에 들어옴). 학생이 입력하는 모든 명령은 [COMMANDS.md](COMMANDS.md), CLI 옵션은 `llmwiki <명령> --help`.
 
 ## 5. 승인 창에 대해

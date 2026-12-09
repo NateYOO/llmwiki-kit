@@ -1,7 +1,7 @@
 # Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation) — 목록·리뷰·네트워크 화면 구성 부분
 """`llmwiki site` — wiki/·drafts/를 브라우저로 보는 정적 HTML(site/)로 만든다 (표준 라이브러리 + 기존 의존성만).
 - 상대 링크만 쓴다 → site/index.html을 file://로 열어도 JS 없이 링크로 다닐 수 있다.
-- 검색·필터·「(에이전트)에게 물어보기」 복사 버튼은 JS(외부 라이브러리 없음). 검색 색인은 search-index.json + search-index.js.
+- 검색·필터는 JS(외부 라이브러리 없음). 검색 색인은 search-index.json + search-index.js.
 - 목록·리뷰·네트워크 화면: Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation) (THIRD_PARTY_NOTICES.md). 하단에 같은 출처 표기."""
 from __future__ import annotations
 
@@ -135,7 +135,6 @@ class Builder:
       <input id="q" type="search" placeholder="검색: 제목·저자·리뷰·그림·표 설명" autocomplete="off" aria-label="위키 검색">
       <div id="results" class="results" hidden></div>
     </div>
-    <button class="ask js-only" type="button" data-ask="{E(ask, quote=True)}" title="{self.an} 채팅에 붙여넣을 문장을 복사합니다">💬 {self.an}에게 물어보기</button>
   </div>
 </header>
 <main class="wrap">
@@ -292,7 +291,7 @@ class Builder:
         empty = "" if self.papers else f'<p class="empty">아직 위키에 논문이 없어요. {self.an} 채팅에 <code>{self.call("wiki-ingest")} 최근 1편</code> 이라고 말해 시작하세요.</p>'
         body = f"""<section class="pc-hero">
   <h1>내 논문 위키 — Paper Curation</h1>
-  <p class="subtitle">Zotero에서 넣은 논문의 리뷰·그림·관련 논문을 한눈에. 궁금한 점은 <b>💬 {self.an}에게 물어보기</b>로 채팅에 가져가세요.</p>
+  <p class="subtitle">Zotero에서 넣은 논문의 리뷰·그림·관련 논문을 한눈에. 궁금한 점은 {self.an} 채팅에서 <code>{self.call("wiki-query")} 질문</code>으로 물어보세요.</p>
   <div class="notice">⚠️ 이 위키의 리뷰·요약은 {self.an}(생성형 AI)가 내 논문을 읽고 정리한 결과예요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지에서 확인하세요.</div>
   <div class="stats">
     <div class="stat"><div class="stat-num">{len(self.papers)}</div><div class="stat-label">리뷰 완료</div></div>
@@ -398,9 +397,7 @@ class Builder:
         ask = f"$wiki-query <질문을 여기에> (참고: wiki/papers/{p.slug}/review.md)"
         head = f"""<p class="crumb"><a href="../../index.html">논문 목록</a> › {E(str(fm.get('category') or '분류 없음'))}</p>
 <h1 class="pc-title">{E(p.title)}</h1>
-<div class="dl-bar"><button class="dl-btn ask-inline" type="button" data-ask="{E(agentkit.ask_prefix(ask, self.ws.config), quote=True)}">💬 {self.an}에게 물어보기</button>
-<a class="dl-btn ghost" href="../../network.html">🕸 네트워크에서 보기</a> {badge}</div>
-<span class="dl-note">질문 문장이 복사돼요 → {self.an} 채팅에 붙여넣고 &lt;질문을 여기에&gt;만 바꾸세요. (API 키 필요 없음)</span>
+<div class="dl-bar"><a class="dl-btn ghost" href="../../network.html">🕸 네트워크에서 보기</a> {badge}</div>
 <blockquote class="pc-authors"><b>저자</b>: {E(', '.join(map(str, authors)) or '(저자 확인 필요)')} | <b>날짜</b>: {E(str(fm.get('date') or fm.get('year') or ''))}{(' | <b>학회·저널</b>: ' + E(str(fm.get('venue')))) if fm.get('venue') else ''}{f' | <b>종합</b>: {score}/5' if score else ''}<br>{' · '.join(links)}</blockquote>
 <div class="ai-notice">⚠️ 이 페이지의 요약·평가·해설은 <b>{self.an}(생성형 AI)</b>가 내 위키에 정리한 2차 분석이에요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지(아래 p.번호)에서 확인하세요.</div>
 <div class="section-box"><h2>목차</h2><ul class="pc-toc">{toc_html}</ul>

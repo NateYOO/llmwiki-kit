@@ -1,4 +1,4 @@
-/* llmwiki site — 검색·필터·「(에이전트)에게 물어보기」 — 이름은 <body data-agent> 복사 (외부 라이브러리 없음, file://에서도 동작) */
+/* llmwiki site — 검색·필터 — 이름은 <body data-agent> 복사 (외부 라이브러리 없음, file://에서도 동작) */
 (function () {
   "use strict";
   var ROOT = document.body.getAttribute("data-root") || "";
@@ -112,7 +112,7 @@
     if (!INDEX.length) {
       res.innerHTML = '<div class="none">검색 색인이 없어요. ' + AGENT + '에게 “위키 화면 새로 만들어 줘”라고 말하세요.</div>';
     } else if (!hits.length) {
-      res.innerHTML = '<div class="none">“' + esc(v) + '” — 내 위키에 없음. 다른 단어(영어 원어/한국어)로 찾아보거나, 💬 ' + esc(AGENT) + '에게 물어보기로 넣을 논문 검색어를 받아 보세요.</div>';
+      res.innerHTML = '<div class="none">“' + esc(v) + '” — 내 위키에 없음. 다른 단어(영어 원어/한국어)로 찾아보거나, ' + esc(AGENT) + ' 채팅에서 넣을 논문 검색어를 물어보세요.</div>';
     } else {
       res.innerHTML = '<div class="none">' + hits.length + '건' + (hits.length >= 30 ? " (상위 30)" : "") + "</div>" + hits.map(function (h) {
         var d = h.d;

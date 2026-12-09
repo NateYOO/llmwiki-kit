@@ -66,7 +66,7 @@ LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://githu
 Windows: [Console]::OutputEncoding=[Text.Encoding]::UTF8; iwr -useb https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-windows.ps1 -OutFile "$env:TEMP\llmwiki-bootstrap.ps1"; powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\llmwiki-bootstrap.ps1" -CheckOnly -RepoUrl https://github.com/NateYOO/llmwiki-kit -Agent claude
 macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-mac.sh -o /tmp/llmwiki-bootstrap.sh && bash /tmp/llmwiki-bootstrap.sh --check-only --repo https://github.com/NateYOO/llmwiki-kit --agent claude
 ```
-- 1-1과 같은 스크립트에 `-Agent claude`/`--agent claude`만 붙었습니다. 설치 끝에 `llmwiki agent claude`가 돌아 `llmwiki.yaml`의 `agent: claude`와 `.claude/skills/`(Claude용 스킬 사본)를 맞추고, 위키 화면 버튼이 「💬 Claude에게 물어보기」·`/wiki-query …`가 됩니다.
+- 1-1과 같은 스크립트에 `-Agent claude`/`--agent claude`만 붙었습니다. 설치 끝에 `llmwiki agent claude`가 돌아 `llmwiki.yaml`의 `agent: claude`와 `.claude/skills/`(Claude용 스킬 사본)를 맞추고, 위키 화면의 안내 문구가 Claude·`/wiki-query …`로 나옵니다.
 - 학생은 권한 확인 창이 뜨면 **[허용]**만 누릅니다. Claude에는 샌드박스 밖 승인이 없고, 셸 명령은 한 번에 최대 10분입니다(설치는 보통 5~10분).
 - 이미 Codex용으로 설치한 폴더라면 설치를 다시 할 필요 없이 Claude에서 그 폴더를 열고 「`llmwiki agent claude` 실행해 줘」 한 번이면 됩니다.
 - ZIP·git clone으로 받은 경우: Code 탭에서 그 폴더를 열고 「setup 폴더의 bootstrap 스크립트를 -Agent claude(맥은 --agent claude)로 실행해 줘」.
@@ -155,7 +155,7 @@ $wiki-query 깊게 조사: LLM 기반 튜터링의 효과와 한계
 $wiki-query 내 위키 논문들이 공통으로 다루지 않은 빈틈은 뭐야?
 $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: wiki/papers/2024-wang-tutor-copilot-human-ai-approach/review.md)
 ```
-마지막 줄은 위키 화면의 **💬 Codex에게(Claude에게) 물어보기** 버튼이 복사해 주는 문장과 같은 모양입니다(`<질문을 여기에>` 자리에 질문을 쓰세요).
+마지막 줄처럼 참고할 파일 경로를 붙이면 그 파일을 근거로 답해요(`<질문을 여기에>` 자리에 질문을 쓰세요).
 
 ### 3-1-1. 예시 대화 — 샘플 3편으로 실제 답이 나오는 질문
 설치 직후 들어 있는 샘플 3편(Ruffle&Riley 2024 · Tutor CoPilot 2024 · Yan et al. 2023)만으로 답이 나오는 질문입니다. 오른쪽은 답에 나와야 할 근거(샘플 리뷰에서 확인한 내용)입니다.
@@ -178,7 +178,7 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | 「샘플 논문 빼 줘」 | `llmwiki sample --remove` → 샘플 3편·샘플 주제만 빼고 목차·관련 링크·화면 갱신 |
 (Claude도 같습니다. 화면의 버튼 이름·복사 문장은 `llmwiki.yaml`의 `agent`를 따라 「Codex에게」/「Claude에게」, `$wiki-…`/`/wiki-…`로 바뀝니다.)
 기본은 **파일로 열기**(서버·인터넷 필요 없음). 주소로 보고 싶으면(선택) `llmwiki serve` → http://127.0.0.1:8765/ , 끄기 `llmwiki serve --stop`. 주소 서버는 컴퓨터를 껐다 켜거나 Codex를 닫으면 꺼질 수 있습니다.
-화면에서: 위쪽 검색창(제목·저자·리뷰·그림 설명, `/` 키) · 연도/주제 필터 · 논문 페이지의 목차·그림·관련 논문·원문 페이지 · 초안 목록 · 모든 페이지의 **💬 Codex에게 물어보기**(질문 문장 복사 → Codex 채팅에 붙여넣기).
+화면에서: 위쪽 검색창(제목·저자·리뷰·그림 설명, `/` 키) · 연도/주제 필터 · 논문 페이지의 목차·그림·관련 논문·원문 페이지 · 초안 목록.
 
 ## 4. Codex CLI (선택, 터미널)
 | 목적 | 명령 |
@@ -217,4 +217,3 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | 새 논문이 화면에 안 보임 | 「위키 화면 새로 만들어 줘」 → 브라우저 새로고침(F5, 맥 Cmd+R) |
 | 주소(http://127.0.0.1:…)가 안 열림 | 「이 폴더에서 위키 화면 다시 켜 줘」(컴퓨터 재시작·Codex 종료 뒤 꺼질 수 있음). 그동안은 파일로 열기 |
 | 샘플 논문 3편을 빼고 싶음 | 「샘플 논문 빼 줘」(→ `llmwiki sample --remove`, 내 논문은 그대로) → 브라우저 새로고침. 다시 넣기: `llmwiki sample` |
-| 「Codex에게(Claude에게) 물어보기」가 복사 안 됨 | 뜨는 상자의 선택된 글을 Ctrl+C(맥 ⌘+C) → 채팅에 붙여넣기 |

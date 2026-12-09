@@ -2,7 +2,7 @@
  * 원본: pipeline/generate_network.py 의 D3 네트워크 스크립트를 이 키트의 데이터(wiki/papers, related.json, 주제 노트)에 맞게 고친 것.
  * 바꾼 점: 데이터는 network-data.js(window.LLMWIKI_GRAPH)에서 읽음(file:// 동작), UMAP·3D(three.js)·CDN 제거,
  *          관계 종류를 이 키트의 것(리뷰 근거 연결·자동 유사도·주제 공유·저자 공유)으로, 화면 글자는 한국어로,
- *          점 크기에 리뷰 점수 반영, 논문이 적을 때 점·간격·이름표를 크게, 상세 창에 「(에이전트)에게 물어보기」 복사 버튼.
+ *          점 크기에 리뷰 점수 반영, 논문이 적을 때 점·간격·이름표를 크게.
  */
 (function(){
 "use strict";
@@ -294,7 +294,7 @@ function showInfo(d){
   html += '<div class="info-essence">'+esc(d.essence)+"</div>";
   html += '<div class="info-actions">';
   html += '<a class="review-btn" id="info-review" href="papers/'+encodeURIComponent(d.id)+'/index.html">\u2192 \uB9AC\uBDF0 \uC77D\uAE30</a> ';
-  html += '<a class="review-btn ask-btn" data-ask="'+esc((document.body.getAttribute('data-call')||'$')+'wiki-query <\uC9C8\uBB38\uC744 \uC5EC\uAE30\uC5D0> (\uCC38\uACE0: wiki/papers/'+d.id+'/review.md)').replace(/"/g,'&quot;')+'">\uD83D\uDCAC '+esc(document.body.getAttribute('data-agent')||'Codex')+'\uC5D0\uAC8C \uBB3C\uC5B4\uBCF4\uAE30</a><br>';
+  html += '<br>';
   if(egoId===d.id) html += '<a id="info-ego" onclick="clearEgo()">\u26D4 \uC774\uC6C3\uB9CC \uBCF4\uAE30 \uB044\uAE30</a>';
   else html += '<a id="info-ego" onclick="setEgo(\''+d.id+'\')">\uD83D\uDD0D \uC774\uC6C3\uB9CC \uBCF4\uAE30 (Ego)</a>';
   html += "</div><hr style=\"border:none;border-top:1px solid #333;margin:0.4rem 0\">";

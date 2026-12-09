@@ -103,7 +103,7 @@ def _worker(root: Path, start_port: int) -> int:
             #   붙일 때 지킬 것: 127.0.0.1만, Origin/Host 확인 + 토큰, 작업 폴더 안에서만 실행, 시간 제한·동시 1건,
             #   유료 API 키 금지, 사용자 ~/.codex·~/.claude 설정은 읽기만. 지금은 의도적으로 501을 돌려준다.
             self._json(501, {"error": "not_implemented",
-                             "message": "아직 준비 중이에요. 💬 물어보기 버튼으로 복사해서 채팅(Codex·Claude)에 붙여넣으세요."})
+                             "message": "아직 준비 중이에요. 채팅(Codex·Claude)에서 직접 물어보세요."})
 
         ROUTES = {("GET", HEALTH): "r_health", ("POST", STOP): "r_stop", ("POST", "/api/ask"): "r_ask"}
 
