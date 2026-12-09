@@ -109,6 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--append-agents", action="store_true", help="기존 AGENTS.md가 있으면 끝에 'AGENTS.llmwiki.md를 따르라' 안내 블록만 덧붙임")
     s.add_argument("--no-sample", action="store_true", help="examples/sample-wiki 복사 생략")
 
+    s = sub.add_parser("agent", help="쓰는 에이전트 정하기(codex|claude|auto) + Claude용 스킬 사본(.claude/skills) 맞추기")
+    s.add_argument("kind", nargs="?", choices=["codex", "claude", "auto", "sync"],
+                   help="codex/claude/auto: llmwiki.yaml의 agent 값을 바꾸고 스킬 사본을 맞춤 · sync: 사본만 맞춤 · 생략: 지금 상태 보기")
+
     s = sub.add_parser("sample", help="복구용 샘플 위키(3편)를 wiki/에 복사 (같은 이름은 건너뜀) · --remove 로 샘플만 빼기")
     s.add_argument("--overwrite", action="store_true", help="같은 slug가 있어도 덮어씀")
     s.add_argument("--remove", action="store_true", help="샘플 논문 3편과 샘플 주제 노트만 빼기(내 논문은 그대로) → 목차·관련 링크·위키 화면 다시 만들기")
@@ -308,6 +312,9 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
     ws = _ws(args)
 
+    if args.cmd == "agent":
+        return _agent(ws, args)
+
     if args.cmd == "sample" and args.remove:
         from . import related
         from .scaffold import remove_sample
@@ -326,9 +333,10 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         if res.get("unlinked"):
             print(f"내 글에서 샘플 논문으로 가던 링크 {res['unlinked']}곳을 글자만 남기고 풀었어요(깨진 링크 방지): {', '.join(res['unlinked_files'])}")
         try:
+            from . import agentkit
             from . import lint as _lint
             sm = _lint.summarize(_lint.run(ws))
-            print(f"위키 점검(lint): ERROR {sm['errors']} · WARN {sm['warnings']}" + (" ✅" if not sm["errors"] else " → Codex에게 「점검해 줘」라고 말해 고치세요"))
+            print(f"위키 점검(lint): ERROR {sm['errors']} · WARN {sm['warnings']}" + (" ✅" if not sm["errors"] else f" → {agentkit.name(ws.config)}에게 「점검해 줘」라고 말해 고치세요"))
         except Exception as e:  # noqa: BLE001
             print(f"위키 점검(lint)을 못 돌렸어요: {e}")
         if msg:
@@ -661,12 +669,39 @@ def _welcome(ws, args) -> int:
     return 0
 
 
+def _agent(ws, args) -> int:
+    from . import agentkit
+    root = ws.root
+    if args.kind in ("codex", "claude", "auto"):
+        agentkit.set_agent(root, args.kind)
+        ws.config["agent"] = args.kind
+        print(f"llmwiki.yaml의 agent를 {args.kind}(으)로 바꿨어요 → 화면 버튼·안내는 「{agentkit.name(ws.config)}」, 스킬 호출은 `{agentkit.call('wiki-query', ws.config)}`")
+    if args.kind in ("claude", "auto", "sync") or (args.kind is None and (root / "CLAUDE.md").exists()):
+        if args.kind is None:
+            stale = agentkit.stale_skills(root)
+            print(("Claude용 스킬 사본(.claude/skills) 최신 ✅" if not stale
+                   else f"Claude용 스킬 사본이 원본(.agents/skills)과 달라요 {len(stale)}개 → llmwiki agent sync"))
+        else:
+            changed = agentkit.sync_skills(root)
+            print(f"Claude용 스킬 사본(.claude/skills)을 맞췄어요: {len(changed)}개 바꿈" if changed else "Claude용 스킬 사본(.claude/skills) 이미 최신 ✅")
+    if args.kind is None:
+        print(f"지금 에이전트: {agentkit.name(ws.config)} (llmwiki.yaml agent: {ws.config.get('agent', 'auto')}) · 스킬 호출 예: {agentkit.call('wiki-ingest', ws.config)} 최근 1편")
+    if args.kind in ("codex", "claude", "auto") and (ws.root / "site" / "index.html").exists():
+        from .site import try_rebuild
+        msg = try_rebuild(ws)
+        if msg:
+            print(f"위키 화면도 다시 만들었어요: {msg}")
+    return 0
+
+
 def _serve(ws, args) -> int:
     from . import serve
     from .site import site_dir
     index = site_dir(ws) / "index.html"
     file_url = index.resolve().as_uri()
-    restart_tip = "컴퓨터를 껐다 켜거나 Codex를 닫으면 주소 서버가 꺼질 수 있어요 → Codex에게 「이 폴더에서 위키 화면 다시 켜 줘」라고 말하세요(파일로 여는 화면은 언제나 됩니다)."
+    from . import agentkit
+    an = agentkit.name(ws.config)
+    restart_tip = f"컴퓨터를 껐다 켜거나 {an} 앱을 닫으면 주소 서버가 꺼질 수 있어요 → {an}에게 「이 폴더에서 위키 화면 다시 켜 줘」라고 말하세요(파일로 여는 화면은 언제나 됩니다)."
     if args.stop:
         r = serve.stop(ws.root)
         if not r["was_running"]:

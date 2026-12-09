@@ -1,7 +1,7 @@
 # Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation) — 목록·리뷰·네트워크 화면 구성 부분
 """`llmwiki site` — wiki/·drafts/를 브라우저로 보는 정적 HTML(site/)로 만든다 (표준 라이브러리 + 기존 의존성만).
 - 상대 링크만 쓴다 → site/index.html을 file://로 열어도 JS 없이 링크로 다닐 수 있다.
-- 검색·필터·「Codex에게 물어보기」 복사 버튼은 JS(외부 라이브러리 없음). 검색 색인은 search-index.json + search-index.js.
+- 검색·필터·「(에이전트)에게 물어보기」 복사 버튼은 JS(외부 라이브러리 없음). 검색 색인은 search-index.json + search-index.js.
 - 목록·리뷰·네트워크 화면: Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation) (THIRD_PARTY_NOTICES.md). 하단에 같은 출처 표기."""
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .mdhtml import convert, slug_id
+from . import agentkit
 from .util import RELATED_END, RELATED_START, Workspace, project_mds, read_text, split_frontmatter, table_search_text, today
 from .wikiops import tables_listing
 from urllib.parse import quote as _quote, unquote as _unquote
@@ -48,6 +49,8 @@ def site_dir(ws: Workspace) -> Path:
 class Builder:
     def __init__(self, ws: Workspace):
         self.ws = ws
+        self.an = agentkit.name(ws.config)   # 화면에 쓰는 에이전트 이름 — llmwiki.yaml agent
+        self.call = lambda skill: agentkit.call(skill, ws.config)  # 스킬 호출 문구($wiki-… / /wiki-…)
         self.out = site_dir(ws)
         self.written: set[Path] = set()
         self.index: list[dict[str, Any]] = []
@@ -120,6 +123,7 @@ class Builder:
     def page(self, rel: str, title: str, body: str, *, ask: str, nav: str = "", body_class: str = "", bare: bool = False,
              head_extra: str = "", scripts_extra: str = "") -> None:
         root = self.root_of(rel)
+        ask = agentkit.ask_prefix(ask, self.ws.config)
         navs = [("index.html", "논문 목록", "home"), ("network.html", "네트워크", "network"), ("index.html#topics", "주제", "topics"),
                 ("drafts/index.html", "초안·아이디어", "drafts"), ("log.html", "작업 기록", "log")]
         nav_html = "".join(f'<a href="{root}{h}"{" class=\"on\"" if k == nav else ""}>{E(t)}</a>' for h, t, k in navs)
@@ -131,7 +135,7 @@ class Builder:
       <input id="q" type="search" placeholder="검색: 제목·저자·리뷰·그림·표 설명" autocomplete="off" aria-label="위키 검색">
       <div id="results" class="results" hidden></div>
     </div>
-    <button class="ask js-only" type="button" data-ask="{E(ask, quote=True)}" title="Codex 채팅에 붙여넣을 문장을 복사합니다">💬 Codex에게 물어보기</button>
+    <button class="ask js-only" type="button" data-ask="{E(ask, quote=True)}" title="{self.an} 채팅에 붙여넣을 문장을 복사합니다">💬 {self.an}에게 물어보기</button>
   </div>
 </header>
 <main class="wrap">
@@ -141,7 +145,7 @@ class Builder:
 <footer class="foot">
   <div>{CREDIT}</div>
   <div class="muted">Karpathy LLM Wiki 방식 · <code>llmwiki site</code>로 만든 화면 ({today()}) · 위키 원본은 <code>wiki/</code> 폴더의 마크다운</div>
-  <noscript><div class="muted">JS가 꺼져 있어 검색·복사 버튼은 숨겼어요. 링크로는 모두 볼 수 있어요. Codex에 물어볼 때: <code>{E(ask)}</code></div></noscript>
+  <noscript><div class="muted">JS가 꺼져 있어 검색·복사 버튼은 숨겼어요. 링크로는 모두 볼 수 있어요. {self.an}에 물어볼 때: <code>{E(ask)}</code></div></noscript>
 </footer>
 """
         doc = f"""<!doctype html>
@@ -155,10 +159,10 @@ class Builder:
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ctext y=%2214%22 font-size=%2214%22%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');</script>
 </head>
-<body class="{body_class}" data-root="{root}">
+<body class="{body_class}" data-root="{root}" data-agent="{E(self.an, quote=True)}" data-call="{E(self.call(''), quote=True)}">
 {chrome_top}{body}{chrome_bottom}
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<div id="copybox" class="copybox" hidden><div class="copybox-in"><p>자동 복사가 막혔어요. 아래 글이 선택된 상태예요 — <b>Ctrl+C</b>(맥: ⌘+C)를 누른 뒤 Codex 채팅에 붙여넣으세요.</p><textarea readonly rows="3"></textarea><button type="button" class="close">닫기</button></div></div>
+<div id="copybox" class="copybox" hidden><div class="copybox-in"><p>자동 복사가 막혔어요. 아래 글이 선택된 상태예요 — <b>Ctrl+C</b>(맥: ⌘+C)를 누른 뒤 {self.an} 채팅에 붙여넣으세요.</p><textarea readonly rows="3"></textarea><button type="button" class="close">닫기</button></div></div>
 <script src="{root}search-index.js"></script>
 <script src="{root}assets/app.js"></script>{scripts_extra}
 </body>
@@ -275,7 +279,7 @@ class Builder:
         year_opts = "".join(f'<option value="{E(y)}">{E(y)}</option>' for y in years)
         grp_opts = "".join(f'<option value="{E(k, quote=True)}">{E(v)}</option>' for k, v in sorted(groups.items(), key=lambda kv: kv[1]))
         topics_html = "".join(f'<li><a href="topics/{E(t["stem"])}.html">{E(t["title"])}</a> <span class="muted">논문 {len(t["papers"])}편</span></li>' for t in self.topics) \
-            or '<li class="muted">아직 주제 노트가 없어요. Codex에게 <code>$wiki-synthesize 주제탐색 &lt;분야&gt;</code>라고 말해 보세요.</li>'
+            or f'<li class="muted">아직 주제 노트가 없어요. {self.an}에게 <code>{self.call("wiki-synthesize")} 주제탐색 &lt;분야&gt;</code>라고 말해 보세요.</li>'
         cl_html = ""
         if self.clusters:
             rows = []
@@ -285,11 +289,11 @@ class Builder:
             cl_html = f'<h3>자동 군집 <span class="muted small">(어휘가 비슷한 논문끼리 — 이름은 직접 붙여 보세요)</span></h3><ul class="plain">{"".join(rows)}</ul>'
         dt = getattr(self, "draft_titles", {})
         drafts_html = "".join(f'<li><a href="drafts/{E(f.stem)}.html">{E(dt.get(f.stem, f.stem))}</a> <span class="muted small">{E(f.name)}</span></li>' for f in self.drafts[:6]) or '<li class="muted">아직 초안이 없어요.</li>'
-        empty = "" if self.papers else '<p class="empty">아직 위키에 논문이 없어요. Codex 채팅에 <code>$wiki-ingest 최근 1편</code> 이라고 말해 시작하세요.</p>'
+        empty = "" if self.papers else f'<p class="empty">아직 위키에 논문이 없어요. {self.an} 채팅에 <code>{self.call("wiki-ingest")} 최근 1편</code> 이라고 말해 시작하세요.</p>'
         body = f"""<section class="pc-hero">
   <h1>내 논문 위키 — Paper Curation</h1>
-  <p class="subtitle">Zotero에서 넣은 논문의 리뷰·그림·관련 논문을 한눈에. 궁금한 점은 <b>💬 Codex에게 물어보기</b>로 채팅에 가져가세요.</p>
-  <div class="notice">⚠️ 이 위키의 리뷰·요약은 Codex(생성형 AI)가 내 논문을 읽고 정리한 결과예요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지에서 확인하세요.</div>
+  <p class="subtitle">Zotero에서 넣은 논문의 리뷰·그림·관련 논문을 한눈에. 궁금한 점은 <b>💬 {self.an}에게 물어보기</b>로 채팅에 가져가세요.</p>
+  <div class="notice">⚠️ 이 위키의 리뷰·요약은 {self.an}(생성형 AI)가 내 논문을 읽고 정리한 결과예요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지에서 확인하세요.</div>
   <div class="stats">
     <div class="stat"><div class="stat-num">{len(self.papers)}</div><div class="stat-label">리뷰 완료</div></div>
     <div class="stat"><div class="stat-num">{len({str(p.fm.get('category') or '분류 없음') for p in self.papers})}</div><div class="stat-label">주제 분류</div></div>
@@ -394,11 +398,11 @@ class Builder:
         ask = f"$wiki-query <질문을 여기에> (참고: wiki/papers/{p.slug}/review.md)"
         head = f"""<p class="crumb"><a href="../../index.html">논문 목록</a> › {E(str(fm.get('category') or '분류 없음'))}</p>
 <h1 class="pc-title">{E(p.title)}</h1>
-<div class="dl-bar"><button class="dl-btn ask-inline" type="button" data-ask="{E(ask, quote=True)}">💬 Codex에게 물어보기</button>
+<div class="dl-bar"><button class="dl-btn ask-inline" type="button" data-ask="{E(agentkit.ask_prefix(ask, self.ws.config), quote=True)}">💬 {self.an}에게 물어보기</button>
 <a class="dl-btn ghost" href="../../network.html">🕸 네트워크에서 보기</a> {badge}</div>
-<span class="dl-note">질문 문장이 복사돼요 → Codex 채팅에 붙여넣고 &lt;질문을 여기에&gt;만 바꾸세요. (API 키 필요 없음)</span>
+<span class="dl-note">질문 문장이 복사돼요 → {self.an} 채팅에 붙여넣고 &lt;질문을 여기에&gt;만 바꾸세요. (API 키 필요 없음)</span>
 <blockquote class="pc-authors"><b>저자</b>: {E(', '.join(map(str, authors)) or '(저자 확인 필요)')} | <b>날짜</b>: {E(str(fm.get('date') or fm.get('year') or ''))}{(' | <b>학회·저널</b>: ' + E(str(fm.get('venue')))) if fm.get('venue') else ''}{f' | <b>종합</b>: {score}/5' if score else ''}<br>{' · '.join(links)}</blockquote>
-<div class="ai-notice">⚠️ 이 페이지의 요약·평가·해설은 <b>Codex(생성형 AI)</b>가 내 위키에 정리한 2차 분석이에요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지(아래 p.번호)에서 확인하세요.</div>
+<div class="ai-notice">⚠️ 이 페이지의 요약·평가·해설은 <b>{self.an}(생성형 AI)</b>가 내 위키에 정리한 2차 분석이에요. 논문 원문의 저작권은 <b>원저작자</b>에게 있고, 정확한 내용은 원문 페이지(아래 p.번호)에서 확인하세요.</div>
 <div class="section-box"><h2>목차</h2><ul class="pc-toc">{toc_html}</ul>
 <p class="small" style="margin-top:.6rem"><b>원문 페이지</b> <span class="muted">(리뷰가 인용한 곳)</span> {pages_html}</p>
 {f'<div class="strip">{strip}</div>' if strip else ''}<div class="chips">{tags}</div>
@@ -506,7 +510,8 @@ class Builder:
         extra = f"""<h3>주제 사이 연결</h3><ul class="plain">{cross_html or '<li class="muted">아직 주제 사이 연결이 없어요.</li>'}</ul>
 <h3>주제 노트</h3><ul class="plain">{notes_html or '<li class="muted">아직 주제 노트가 없어요.</li>'}</ul>
 <h3>주제별 논문</h3><div class="stack">{groups_html}</div>"""
-        body = site_network.body_html(data, graph, legend, extra, CREDIT)
+        body = site_network.body_html(data, graph, legend, extra, CREDIT, agent_name=self.an,
+                                       ask=agentkit.ask_prefix(site_network.NETWORK_ASK, self.ws.config))
         self.page(rel, "지식 네트워크", body, ask="$wiki-query 내 위키 논문들은 서로 어떻게 연결돼 있어? 연결이 약한 주제 사이에서 연구 아이디어를 찾아 줘",
                   nav="network", body_class="network", bare=True, head_extra='\n<link rel="stylesheet" href="assets/network.css">',
                   scripts_extra='\n<script src="assets/d3.v7.min.js"></script>\n<script src="network-data.js"></script>\n<script src="assets/network.js"></script>')
@@ -546,7 +551,7 @@ class Builder:
             self.index.append({"k": "주제 폴더", "t": title, "u": _href(rel), "x": _plain(body)[:4000]})
         proj_html = "".join(f'<h3>📁 {E(t)}</h3><ul class="plain drafts">{"".join(v)}</ul>' for t, v in groups.items())
         body = ('<h1>초안·아이디어 <span class="muted small">(drafts/ 폴더)</span></h1>'
-                '<p>Codex가 <code>$wiki-synthesize</code>로 만든 서론·아이디어 결합·공통 한계 문서와 내가 쓴 글이 여기 모여요.</p>'
+                f'<p>{self.an}가 <code>{self.call("wiki-synthesize")}</code>로 만든 서론·아이디어 결합·공통 한계 문서와 내가 쓴 글이 여기 모여요.</p>'
                 f'<ul class="plain drafts">{"".join(rows) or "<li class=muted>아직 초안이 없어요.</li>"}</ul>'
                 '<h2>주제 폴더 <span class="muted small">(projects/ 폴더의 .md)</span></h2>'
                 + (proj_html or '<p class="muted">아직 주제 폴더 글이 없어요. 요청 끝에 「결과는 projects/&lt;주제이름&gt;/ 에 저장해 주세요」라고 하면 여기에 모여요.</p>'))

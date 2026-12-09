@@ -1,5 +1,5 @@
 """`llmwiki serve` — site/를 127.0.0.1에서 띄운다 (표준 라이브러리 http.server).
-- 백그라운드로 떼어 내 실행하고 바로 돌아온다(Codex 명령이 끝나도 화면이 살아 있게).
+- 백그라운드로 떼어 내 실행하고 바로 돌아온다(에이전트 명령이 끝나도 화면이 살아 있게).
   Windows: pythonw + DETACHED_PROCESS|CREATE_NEW_PROCESS_GROUP(가능하면 CREATE_BREAKAWAY_FROM_JOB), macOS/Linux: start_new_session.
 - 상태 파일 `.llmwiki/serve.json`(pid·port·token·root) + /__llmwiki__/health 로 '우리 서버'인지 확인 → 이미 켜져 있으면 재사용.
 - 포트가 다른 프로그램에 쓰이고 있으면 다음 포트(최대 20개).
@@ -99,11 +99,11 @@ def _worker(root: Path, start_port: int) -> int:
             threading.Thread(target=self.server.shutdown, daemon=True).start()
 
         def r_ask(self) -> None:
-            # TODO(나중에): 학생 본인 ChatGPT 로그인으로 `codex exec`를 불러 답을 돌려주는 자리.
+            # TODO(나중에): 학생 본인 로그인으로 `codex exec`(Codex)·`claude -p`(Claude)를 불러 답을 돌려주는 자리.
             #   붙일 때 지킬 것: 127.0.0.1만, Origin/Host 확인 + 토큰, 작업 폴더 안에서만 실행, 시간 제한·동시 1건,
-            #   유료 API 키 금지, 사용자 ~/.codex 설정은 읽기만. 지금은 의도적으로 501을 돌려준다.
+            #   유료 API 키 금지, 사용자 ~/.codex·~/.claude 설정은 읽기만. 지금은 의도적으로 501을 돌려준다.
             self._json(501, {"error": "not_implemented",
-                             "message": "아직 준비 중이에요. 💬 Codex에게 물어보기 버튼으로 복사해서 Codex 채팅에 붙여넣으세요."})
+                             "message": "아직 준비 중이에요. 💬 물어보기 버튼으로 복사해서 채팅(Codex·Claude)에 붙여넣으세요."})
 
         ROUTES = {("GET", HEALTH): "r_health", ("POST", STOP): "r_stop", ("POST", "/api/ask"): "r_ask"}
 

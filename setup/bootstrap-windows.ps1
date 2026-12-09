@@ -1,6 +1,7 @@
 ﻿<#
   LLM 위키 스타터 키트 - Windows 원프롬프트 설치 (bootstrap)
-  이 스크립트는 Codex 앱 에이전트가 INSTALL_FOR_AGENT.md 절차대로 실행한다. 학생은 [승인]만 누른다.
+  이 스크립트는 Codex 앱 또는 Claude 데스크톱 앱(Code 탭) 에이전트가 INSTALL_FOR_AGENT.md 절차대로 실행한다. 학생은 [승인]/[허용]만 누른다.
+  -Agent claude : Claude용 안내(AGENT_SAY·AGENT_CMD), 설치 끝에 `llmwiki agent claude`(llmwiki.yaml agent + .claude/skills 사본).
 
   실행(고정):  powershell -NoProfile -ExecutionPolicy Bypass -File <이 파일> -RepoUrl <저장소 주소>
   점검만:      ... -CheckOnly -RepoUrl <저장소 주소>   (학생 설치 문장의 첫 명령. 끝에 다음 명령을 AGENT_CMD: 줄로 알려 줌)
@@ -23,7 +24,9 @@ param(
     [switch]$SkipGit,
     [switch]$WithGit,
     [switch]$NoUv,
-    [switch]$AllowNonEmpty
+    [switch]$AllowNonEmpty,
+    [ValidateSet('codex', 'claude')]
+    [string]$Agent = 'codex'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +38,8 @@ $env:PYTHONIOENCODING = 'utf-8'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { $null = $_ }
 
 $OnWindows = ($env:OS -eq 'Windows_NT')
+$IsClaude = ($Agent -eq 'claude')
+$AppName = $(if ($IsClaude) { 'Claude 데스크톱 앱(Code 탭)' } else { 'Codex 앱' })
 $TotalSteps = 9
 $Script:LogFile = $null
 $tmpRoot = $null   # 키트 임시 폴더(받기 때 만듦). 오류로 끝나도 지운다(QA H47)
@@ -136,9 +141,9 @@ function Invoke-Download([string]$Url, [string]$OutFile) {
 }
 function Copy-KitFile([string]$Src, [string]$Dst) {
     # 키트 → 작업 폴더 병합. 이미 있는 파일은 절대 덮어쓰지 않는다.
-    #   AGENTS.md / README.md / .gitignore 가 이미 있고 내용이 다르면 *.llmwiki.* 이름으로 옆에 둔다.
+    #   AGENTS.md / CLAUDE.md / README.md / .gitignore / .claude\settings.json 이 이미 있고 내용이 다르면 *.llmwiki.* 이름으로 옆에 둔다.
     $Src = (Resolve-Path -LiteralPath $Src).ProviderPath.TrimEnd('\', '/')
-    $special = @{ 'AGENTS.md' = 'AGENTS.llmwiki.md'; 'README.md' = 'README.llmwiki.md'; '.gitignore' = '.gitignore.llmwiki' }
+    $special = @{ 'AGENTS.md' = 'AGENTS.llmwiki.md'; 'CLAUDE.md' = 'CLAUDE.llmwiki.md'; 'README.md' = 'README.llmwiki.md'; '.gitignore' = '.gitignore.llmwiki'; '.claude\settings.json' = '.claude\settings.llmwiki.json' }
     $copied = 0; $skipped = 0; $alt = @()
     $files = Get-ChildItem -LiteralPath $Src -Recurse -Force -File
     foreach ($f in $files) {
@@ -186,15 +191,15 @@ if ($CheckOnly -and $PSCommandPath -and ((Split-Path -Leaf $PSCommandPath) -eq '
         Exit-WithError -Code 'E01' -Message ("설치 파일을 새로 받지 못했습니다(남아 있던 {0:N0}분 전 사본은 지웠습니다)." -f $age.TotalMinutes) -Hint "인터넷 연결과 저장소 주소를 확인한 뒤 같은 설치 문장을 다시 보내세요."
     }
 }
-if (-not (Test-Path -LiteralPath $Target -PathType Container)) { Exit-WithError -Code 'E00' -Message "작업 폴더가 없습니다: $Target" -Hint "Codex 앱에서 빈 폴더(권장: C:\llmwiki)를 열고 다시 시작하세요." }
+if (-not (Test-Path -LiteralPath $Target -PathType Container)) { Exit-WithError -Code 'E00' -Message "작업 폴더가 없습니다: $Target" -Hint "$($AppName)에서 빈 폴더(권장: C:\llmwiki)를 열고 다시 시작하세요." }
 $docs = [Environment]::GetFolderPath('MyDocuments'); $desk = [Environment]::GetFolderPath('Desktop')
 $homeDir = $(if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME })
 $special = @($docs, $desk, $homeDir) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\', '/') }
 if ($Target -match 'OneDrive') {
-    Exit-WithError -Code 'E00' -Message "OneDrive 안의 폴더입니다(동기화가 .venv 수천 개 파일을 올리고, 파일 잠금으로 설치가 깨질 수 있음)." -Hint "탐색기에서 C:\llmwiki 폴더를 새로 만들고, Codex 앱에서 그 폴더를 연 뒤 같은 문장을 다시 보내세요."
+    Exit-WithError -Code 'E00' -Message "OneDrive 안의 폴더입니다(동기화가 .venv 수천 개 파일을 올리고, 파일 잠금으로 설치가 깨질 수 있음)." -Hint "탐색기에서 C:\llmwiki 폴더를 새로 만들고, $($AppName)에서 그 폴더를 연 뒤 같은 문장을 다시 보내세요."
 }
 if ($special -contains $Target -or $Target -match '^[A-Za-z]:\\?$') {
-    Exit-WithError -Code 'E00' -Message "문서/바탕 화면/사용자 폴더(또는 드라이브 최상위) 자체를 열었습니다." -Hint "C:\llmwiki 같은 새 빈 폴더를 만들어 Codex 앱에서 열고 다시 시작하세요."
+    Exit-WithError -Code 'E00' -Message "문서/바탕 화면/사용자 폴더(또는 드라이브 최상위) 자체를 열었습니다." -Hint "C:\llmwiki 같은 새 빈 폴더를 만들어 $($AppName)에서 열고 다시 시작하세요."
 }
 # 내용이 있는 폴더도 멈추지 않는다: 원래 있던 파일·폴더는 덮어쓰기·삭제·이동 없이 그대로 두고 키트를 옆에 채운다.
 # (-AllowNonEmpty 는 예전 옵션 — 이제 기본 동작이라 받기만 한다)
@@ -215,9 +220,15 @@ if ($CheckOnly) {
         $self = $PSCommandPath
         # 다음 명령을 글자 그대로 알려 준다(에이전트가 판단할 것이 없게, QA H31·H32·H35)
         Write-Line "AGENT: Step 2 of 2. First say to the student exactly (Korean):"
-        Write-Line "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 승인 창이 뜹니다. [승인]을 누르세요. 설치 중에 화면이 어두워지며 'Windows 확인 창'이 뜨면 [예]를 누르세요. 아무 창도 안 보이는데 오래 멈춰 있으면 화면 아래 작업 표시줄에서 깜빡이는 방패 아이콘을 눌러 주세요."
-        Write-Line "AGENT: Then run this ONE command outside the sandbox (request approval/escalated, justification '설치 파일 받기', timeout 1200000 ms). Wait until it ends, even if it looks stuck:"
-        Write-Line ("AGENT_CMD: [Console]::OutputEncoding=[Text.Encoding]::UTF8; powershell -NoProfile -ExecutionPolicy Bypass -File `"{0}`" -RepoUrl `"{1}`"" -f $self, $RepoUrl.Trim())
+        if ($IsClaude) {
+            Write-Line "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요. 설치 중에 화면이 어두워지며 'Windows 확인 창'이 뜨면 [예]를 누르세요."
+            Write-Line "AGENT: Then run this ONE command with your PowerShell tool (timeout 600000 ms, the maximum; if your shell tool can run it in the background, do that and wait for it to finish, then read its full output). Do not split it or change it. Wait until it ends, even if it looks stuck:"
+            Write-Line ("AGENT_CMD: [Console]::OutputEncoding=[Text.Encoding]::UTF8; powershell -NoProfile -ExecutionPolicy Bypass -File `"{0}`" -RepoUrl `"{1}`" -Agent claude" -f $self, $RepoUrl.Trim())
+        } else {
+            Write-Line "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 승인 창이 뜹니다. [승인]을 누르세요. 설치 중에 화면이 어두워지며 'Windows 확인 창'이 뜨면 [예]를 누르세요. 아무 창도 안 보이는데 오래 멈춰 있으면 화면 아래 작업 표시줄에서 깜빡이는 방패 아이콘을 눌러 주세요."
+            Write-Line "AGENT: Then run this ONE command outside the sandbox (request approval/escalated, justification '설치 파일 받기', timeout 1200000 ms). Wait until it ends, even if it looks stuck:"
+            Write-Line ("AGENT_CMD: [Console]::OutputEncoding=[Text.Encoding]::UTF8; powershell -NoProfile -ExecutionPolicy Bypass -File `"{0}`" -RepoUrl `"{1}`"" -f $self, $RepoUrl.Trim())
+        }
         Write-Line "AGENT: Then branch ONLY on the line starting with 'RESULT:' and follow the 'AGENT:' lines printed after it."
     }
     exit 0
@@ -396,7 +407,7 @@ if ($OnWindows) {
 Write-Step 7 "버전 관리 폴더로 만들기 (git init, Git이 있을 때만)"
 if ($git -and -not (Test-Path -LiteralPath (Join-Path $Target '.git'))) {
     $null = Invoke-Native $git @('-C', $Target, 'init', '-q')
-    Write-Line "  git init 완료 (Codex가 이 폴더를 프로젝트 루트로 인식하기 쉬워짐)"
+    Write-Line "  git init 완료 (에이전트가 이 폴더를 프로젝트 루트로 인식하기 쉬워짐)"
 } elseif ($git) { Write-Line "  이미 git 저장소" } else { Write-Line "  Git 없음 - 건너뜀(없어도 됨)" }
 
 # ------------------------------------------------------------------ 8. doctor
@@ -419,6 +430,20 @@ if ([int]$doc.fail -gt 0) {
     Write-Line "AGENT: Do NOT rerun. Read the line '설치 미완료 ❌ / 해결할 것: …' above to the student word for word, then say: '이것을 고친 뒤 같은 설치 문장을 다시 보내 주세요(이미 받은 것은 건너뜁니다).' Then STOP."
     exit 17
 }
+# Claude: llmwiki.yaml agent: claude + .claude/skills 사본 맞추기(화면 버튼·안내가 Claude·/wiki-…가 되도록, welcome 전에)
+if ($IsClaude) {
+    $agentsAltPath = Join-Path $Target 'AGENTS.llmwiki.md'
+    $claudeMd = Join-Path $Target 'CLAUDE.md'
+    # 원래 AGENTS.md를 그대로 둔 폴더: 키트 CLAUDE.md가 키트 규칙(AGENTS.llmwiki.md)을 가져오게
+    if ((Test-Path -LiteralPath $agentsAltPath) -and (Test-Path -LiteralPath $claudeMd) -and (Select-String -LiteralPath $claudeMd -SimpleMatch 'llmwiki' -Quiet) -and -not (Select-String -LiteralPath $claudeMd -SimpleMatch '@AGENTS.llmwiki.md' -Quiet)) {
+        $cm = [IO.File]::ReadAllText($claudeMd) -replace '@AGENTS\.md', '@AGENTS.llmwiki.md'
+        [IO.File]::WriteAllText($claudeMd, $cm, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $aout = (& $venvPy -m llmwiki --root $Target agent claude 2>&1) -join "`n"
+    $ErrorActionPreference = $old
+    Write-Line ("  Claude 설정: " + (($aout -split "`n" | Select-Object -First 2) -join ' / '))
+}
 # ------------------------------------------------------------------ 9. 샘플 3편 + 위키 화면 (같은 승인 안에서, 실패해도 설치는 성공)
 Write-Step 9 "샘플 논문 3편 + 위키 화면 만들기 (llmwiki welcome)"
 $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
@@ -439,13 +464,21 @@ $agentExtra = ''
 if ($preCount -gt 0) { Write-Line ("이 폴더에 원래 있던 파일·폴더 {0}개는 그대로 두었어요(덮어쓰기·삭제·이동 없음)." -f $preCount) }
 $agentsAlt = Join-Path $Target 'AGENTS.llmwiki.md'
 if ((Test-Path -LiteralPath $agentsAlt) -and (Test-Path -LiteralPath (Join-Path $Target 'AGENTS.md')) -and -not (Select-String -LiteralPath (Join-Path $Target 'AGENTS.md') -SimpleMatch 'llmwiki' -Quiet)) {
-    Write-Line "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. Codex는 AGENTS.md만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요)."
+    Write-Line "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. Codex는 AGENTS.md만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요). Claude는 CLAUDE.md가 AGENTS.llmwiki.md를 가져와요."
     $agentExtra = " Also, if there is a line starting with '이 폴더에 원래' above, read it to the student word for word before stopping."
 }
-Write-Line "다음: Codex 앱에서 이 폴더로 '새 채팅'을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요."
+if ($IsClaude) {
+    Write-Line "다음: Claude 데스크톱 앱 Code 탭에서 이 폴더로 '새 세션'을 열고 채팅창에 / 를 쳐서 wiki-ingest · wiki-query · wiki-synthesize 가 보이는지 확인하세요."
+} else {
+    Write-Line "다음: Codex 앱에서 이 폴더로 '새 채팅'을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요."
+}
 Write-Line $doc.summary
 Write-Line "RESULT: OK"
+if ($IsClaude) {
+    Write-Line "AGENT: Say to the student, in this order: (1) the line starting with '설치 완료' above; (2) the line starting with '위키 화면:' above word for word (it has the file:// address of the wiki screen; if it says it opened the browser, add '브라우저에 샘플 논문 3편이 보이면 성공이에요.'); (3) '이 폴더로 새 세션을 열고 채팅창에 / 를 쳐서 wiki-ingest · wiki-query · wiki-synthesize 가 보이는지 확인하세요.'; (4) 'Zotero를 켜고 Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크한 뒤, 새 세션에서 「llmwiki doctor --offline 을 실행해 줘」라고 보내세요.' Then STOP.$agentExtra"
+} else {
 Write-Line "AGENT: Say to the student, in this order: (1) the line starting with '설치 완료' above; (2) the line starting with '위키 화면:' above word for word (it has the file:// address of the wiki screen; if it says it opened the browser, add '브라우저에 샘플 논문 3편이 보이면 성공이에요.'); (3) '새 채팅을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요.'; (4) 'Zotero를 켜고 Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크한 뒤, 새 채팅에서 「llmwiki doctor --offline 을 승인 요청으로 실행해 줘」라고 보내세요.' Then STOP.$agentExtra"
+}
 # 받은 bootstrap 사본(임시 폴더)은 성공했을 때만 지운다 - 실패 때는 같은 명령으로 다시 실행할 수 있게(QA H37)
 if ($PSCommandPath -and ((Split-Path -Leaf $PSCommandPath) -eq 'llmwiki-bootstrap.ps1') -and ($PSCommandPath -like ([IO.Path]::GetTempPath() + '*'))) {
     Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue

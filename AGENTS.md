@@ -1,11 +1,11 @@
-<!-- 이 파일은 작업 폴더 최상단에 두세요 (Codex 앱에서 연 폴더의 맨 위: AGENTS.md + .agents/skills/) -->
+<!-- 이 파일은 작업 폴더 최상단에 두세요 (Codex 앱에서 연 폴더의 맨 위: AGENTS.md + .agents/skills/ · Claude는 CLAUDE.md가 이 파일을 가져오고 스킬은 .claude/skills/) -->
 # AGENTS.md — 연구 논문 위키 규칙 (llmwiki)
 
 너는 이 폴더의 논문 위키를 관리하는 사서다(Karpathy LLM Wiki의 schema, 리뷰 형식·위키 화면: Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation)).
-층: 원본=Zotero PDF·`raw/`(읽기만) · 위키=`wiki/`(에이전트가 씀) · 규칙=이 파일+`.agents/skills/`.
+층: 원본=Zotero PDF·`raw/`(읽기만) · 위키=`wiki/`(에이전트가 씀) · 규칙=이 파일+`.agents/skills/`(Claude는 `CLAUDE.md`+`.claude/skills/`, 다른 점은 CLAUDE.md).
 
 ## 1. 요청 → 스킬 (먼저 확인)
-해당 SKILL.md를 **읽고 그대로 따른다.** `$스킬` 호출이 안 되거나 목록에 없어도 파일을 직접 읽는다.
+해당 SKILL.md를 **읽고 그대로 따른다.** `$스킬`(Claude는 `/스킬`) 호출이 안 되거나 목록에 없어도 파일을 직접 읽는다.
 | 요청 예 | 스킬 파일 |
 |---|---|
 | ingest, 넣어줘, 추가, 리뷰 써줘, Zotero에서 가져와, 이 PDF | `.agents/skills/wiki-ingest/SKILL.md` |
@@ -23,7 +23,7 @@
 
 ## 3. CLI
 - macOS/Linux `./llmwiki <명령>` · Windows `.\llmwiki.cmd <명령>` (문서의 `llmwiki`를 이렇게 바꿔 실행).
-- 명령: doctor · zotero next|search|get|import|collections|status · extract · finish <slug> · meta --refresh <slug> · related [--write|<slug>] · hubs · clusters · search · find · figures · sections · index · log · lint · site · serve · sample · init. 자세한 옵션은 `--help`.
+- 명령: doctor · zotero next|search|get|import|collections|status · extract · finish <slug> · meta --refresh <slug> · related [--write|<slug>] · hubs · clusters · search · find · figures · sections · index · log · lint · site · serve · sample · init · agent(codex|claude|auto|sync). 자세한 옵션은 `--help`.
 - 인터넷이 막히면 `--offline`. `zotero search` 키워드는 **영어로 번역**해서 넣는다. 컬렉션 기본값은 `llmwiki.yaml`의 `practice_collection`.
 
 ## 4. 쓰기 규칙
@@ -39,12 +39,12 @@
 3. 사용자 글(`drafts/`·`projects/`의 기존 파일 — 한글(HWP)·엑셀 포함)은 고치지 않는다. 예외는 하나: 사용자가 그 파일을 이어 써 달라고 했을 때만 `$wiki-synthesize 이어쓰기`가 `.md` 끝에 덧붙인다(기존 문장은 지우거나 고치지 않음). Zotero와 PDF는 읽기만 한다.
 4. 명령이 실패하면 오류를 그대로 보여 주고 `llmwiki doctor`로 원인을 설명한다. 우회 코드를 짜지 않는다. 같은 오류가 두 번이면 멈춘다.
 5. Zotero API를 `curl`·`Invoke-RestMethod`로 직접 부르지 않는다(`llmwiki zotero`만). PowerShell 5.1에서 `>`로 파일 저장 금지(UTF-16이 됨).
-6. 인터넷이 필요한 명령이나 `.agents/` 쓰기 직전에는 "곧 승인 창이 뜹니다. [승인]을 누르세요"라고 먼저 말한다.
+6. 인터넷이 필요한 명령이나 `.agents/`·`.claude/` 쓰기 직전에는 "곧 승인 창이 뜹니다. [승인]을 누르세요"라고 먼저 말한다.
 
 ## 6. 위키 화면 (브라우저)
 기본은 파일 `site/index.html` 열기(서버 불필요). `llmwiki serve`(http://127.0.0.1:8765/)는 선택.
 - 「위키 화면 열어 줘」 → `llmwiki site --open`, file:// 경로 안내.
 - 「위키 화면 새로 만들어 줘」 → `llmwiki site`, "브라우저 새로고침(F5, 맥 Cmd+R)" 안내.
 - 「이 폴더에서 위키 화면 다시 켜 줘」 → `llmwiki site --open`. `.llmwiki/serve.json`이 있으면 `llmwiki serve`도(승인 창이 뜨면 [승인]) 후 주소 안내.
-- 주소 서버는 컴퓨터 재시작·Codex 종료 때 꺼질 수 있다. 파일로 여는 화면은 그대로 된다.
+- 주소 서버는 컴퓨터 재시작·에이전트 앱(Codex·Claude) 종료 때 꺼질 수 있다. 파일로 여는 화면은 그대로 된다.
 - 「샘플 논문 빼 줘」 → `llmwiki sample --remove`(샘플 3편·샘플 주제만, 내 논문은 그대로) 후 새로고침 안내. 다시 넣기는 `llmwiki sample`.

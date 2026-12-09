@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .metadata import find_arxiv
+from . import agentkit
 from .util import Workspace
 from .zotero import ingest_seed, normalize_item, resolve_collection
 
@@ -32,7 +33,7 @@ NONE_NO_PDF = "'{c}'에 넣을 수 있는 논문 PDF가 없어요. Zotero에서 
 NONE_ALL_IN_WIKI = "'{c}'의 PDF 논문은 모두 이미 위키에 있어요({n}편). 새 논문 PDF를 이 컬렉션에 끌어다 넣고 다시 말해 주세요."
 
 
-def _none_message(cname: str, pick: int, n_eligible: int, skipped: dict[str, list[str]]) -> tuple[str, str]:
+def _none_message(cname: str, pick: int, n_eligible: int, skipped: dict[str, list[str]], cfg: dict | None = None) -> tuple[str, str]:
     """(none_reason, message). 첫 줄은 고정 문구 두 가지 중 하나(강의자료가 인용, T-NONE), 이어지는 '참고:' 줄은 상황별."""
     if pick > 1 and n_eligible:
         return "pick_out_of_range", f"{pick}번째 후보가 없습니다(넣을 수 있는 논문 {n_eligible}편). `llmwiki zotero next`(1번째)로 넣으세요."
@@ -45,7 +46,7 @@ def _none_message(cname: str, pick: int, n_eligible: int, skipped: dict[str, lis
         notes.append(f"  참고: PDF가 붙지 않은 항목 {len(skipped['no_pdf'])}개 → Zotero에서 그 항목 오른쪽 클릭 → 첨부 파일 추가(PDF)")
     if skipped["pdf_missing"]:
         notes.append(f"  참고: PDF 파일이 이 컴퓨터에 없는 항목 {len(skipped['pdf_missing'])}개 → Zotero에서 PDF를 내려받기(동기화)")
-    notes.append("  (Zotero 밖 PDF는 `$wiki-ingest raw/<파일>.pdf`)")
+    notes.append(f"  (Zotero 밖 PDF는 `{agentkit.call('wiki-ingest', cfg)} raw/<파일>.pdf`)")
     return reason, "\n".join([head] + notes)
 
 
@@ -90,7 +91,7 @@ def run(ws: Workspace, backend: Any, *, collection: str = "", pick: int = 1, off
         # 다른 후보의 [번호] = 이번 목록에서의 최근 순위(화면 문구 「다른 후보: [2] … · [3] …」 유지).
         # hint의 명령은 '다음에 부르면 그 논문이 되는' 번호로 (QA H46③): 실제로 넣었으면 고른 논문이 빠지므로 1 작아진다.
         others = [dict(_brief(x), pick=i) for i, x in enumerate(eligible, 1) if i - 1 > idx][:2]
-        hint = "다른 논문을 원하면: `$wiki-ingest <제목 일부>`"
+        hint = f"다른 논문을 원하면: `{agentkit.call('wiki-ingest', ws.config)} <제목 일부>`"
         if others:
             n = others[0]["pick"] - (0 if dry_run else 1)
             hint += " 또는 `llmwiki zotero next" + (f" --pick {n}`" if n > 1 else "`") + f" (→ [{others[0]['pick']}] {others[0]['title'][:40]})"
@@ -105,5 +106,5 @@ def run(ws: Workspace, backend: Any, *, collection: str = "", pick: int = 1, off
             continue
         res["zotero_backend"] = backend.name
         return summary(res.get("status", "ok"), slug=res.get("slug", ""), import_result=res, **info)
-    reason, msg = _none_message(cname, pick, len(eligible), skipped)
+    reason, msg = _none_message(cname, pick, len(eligible), skipped, ws.config)
     return summary("none", none_reason=reason, message=msg)

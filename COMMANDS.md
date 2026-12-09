@@ -3,6 +3,7 @@
 > 이제현 박사님의 Paper Curation(https://github.com/jehyunlee/paper-curation) 아이디어와 Karpathy LLM Wiki를 바탕으로 만든 키트입니다. 감사드립니다. Based on Paper Curation by 이제현 (https://github.com/jehyunlee/paper-curation)
 > CLI 옵션은 실제 `--help` 출력으로 확인했습니다 (llmwiki 0.1.0).
 > 표기: macOS `./llmwiki …` · Windows `.\llmwiki.cmd …` (아래 표는 `llmwiki`로 줄여 씀). 권장 모델: GPT-6 Luna(`gpt-6-luna`), 추론 노력 **Medium**.
+> **Claude 데스크톱 앱(Code 탭)을 쓰면**: 스킬 호출의 `$`를 **`/`**로 바꿔 씁니다(`/wiki-ingest 최근 1편`). 설치 문장은 1-5, 다른 점은 4-1.
 
 ## 1. 설치
 
@@ -54,6 +55,22 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘
 ```
 기대: AGENTS.md 설명 + 스킬 3개(wiki-ingest, wiki-query, wiki-synthesize).
+
+### 1-5. Claude 데스크톱 앱(Code 탭)으로 설치
+빈 폴더(`C:\llmwiki` / `~/llmwiki`)를 Claude 데스크톱 앱 **Code 탭**에서 연 뒤(새 세션) 그대로 붙여 넣기:
+```text
+LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://github.com/NateYOO/llmwiki-kit
+1) 먼저 저에게 "곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요"라고 말하고,
+2) 제 컴퓨터에 맞는 아래 한 줄을 글자 그대로 실행한 뒤(Windows는 PowerShell 도구로, 시간 제한 600000ms),
+3) 출력 끝의 RESULT: 줄과 AGENT: 줄이 시키는 대로만 하세요. 다른 명령은 만들지 마세요.
+Windows: [Console]::OutputEncoding=[Text.Encoding]::UTF8; iwr -useb https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-windows.ps1 -OutFile "$env:TEMP\llmwiki-bootstrap.ps1"; powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\llmwiki-bootstrap.ps1" -CheckOnly -RepoUrl https://github.com/NateYOO/llmwiki-kit -Agent claude
+macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-mac.sh -o /tmp/llmwiki-bootstrap.sh && bash /tmp/llmwiki-bootstrap.sh --check-only --repo https://github.com/NateYOO/llmwiki-kit --agent claude
+```
+- 1-1과 같은 스크립트에 `-Agent claude`/`--agent claude`만 붙었습니다. 설치 끝에 `llmwiki agent claude`가 돌아 `llmwiki.yaml`의 `agent: claude`와 `.claude/skills/`(Claude용 스킬 사본)를 맞추고, 위키 화면 버튼이 「💬 Claude에게 물어보기」·`/wiki-query …`가 됩니다.
+- 학생은 권한 확인 창이 뜨면 **[허용]**만 누릅니다. Claude에는 샌드박스 밖 승인이 없고, 셸 명령은 한 번에 최대 10분입니다(설치는 보통 5~10분).
+- 이미 Codex용으로 설치한 폴더라면 설치를 다시 할 필요 없이 Claude에서 그 폴더를 열고 「`llmwiki agent claude` 실행해 줘」 한 번이면 됩니다.
+- ZIP·git clone으로 받은 경우: Code 탭에서 그 폴더를 열고 「setup 폴더의 bootstrap 스크립트를 -Agent claude(맥은 --agent claude)로 실행해 줘」.
+- 인식 확인: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize`가 보여야 합니다.
 
 ## 2. CLI 명령
 | 명령 | 하는 일 | 자주 쓰는 옵션 |
@@ -124,7 +141,7 @@ $wiki-query 깊게 조사: LLM 기반 튜터링의 효과와 한계
 $wiki-query 내 위키 논문들이 공통으로 다루지 않은 빈틈은 뭐야?
 $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: wiki/papers/2024-wang-tutor-copilot-human-ai-approach/review.md)
 ```
-마지막 줄은 위키 화면의 **💬 Codex에게 물어보기** 버튼이 복사해 주는 문장과 같은 모양입니다(`<질문을 여기에>` 자리에 질문을 쓰세요).
+마지막 줄은 위키 화면의 **💬 Codex에게(Claude에게) 물어보기** 버튼이 복사해 주는 문장과 같은 모양입니다(`<질문을 여기에>` 자리에 질문을 쓰세요).
 
 ### 3-1-1. 예시 대화 — 샘플 3편으로 실제 답이 나오는 질문
 설치 직후 들어 있는 샘플 3편(Ruffle&Riley 2024 · Tutor CoPilot 2024 · Yan et al. 2023)만으로 답이 나오는 질문입니다. 오른쪽은 답에 나와야 할 근거(샘플 리뷰에서 확인한 내용)입니다.
@@ -145,6 +162,7 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | 「위키 화면 새로 만들어 줘」 | 논문을 넣은 뒤 `llmwiki site` → "브라우저 새로고침(F5, 맥 Cmd+R)" 안내 |
 | 「이 폴더에서 위키 화면 다시 켜 줘」 | `llmwiki site --open`, 주소(serve)로 보던 경우 `llmwiki serve`도 다시 실행 |
 | 「샘플 논문 빼 줘」 | `llmwiki sample --remove` → 샘플 3편·샘플 주제만 빼고 목차·관련 링크·화면 갱신 |
+(Claude도 같습니다. 화면의 버튼 이름·복사 문장은 `llmwiki.yaml`의 `agent`를 따라 「Codex에게」/「Claude에게」, `$wiki-…`/`/wiki-…`로 바뀝니다.)
 기본은 **파일로 열기**(서버·인터넷 필요 없음). 주소로 보고 싶으면(선택) `llmwiki serve` → http://127.0.0.1:8765/ , 끄기 `llmwiki serve --stop`. 주소 서버는 컴퓨터를 껐다 켜거나 Codex를 닫으면 꺼질 수 있습니다.
 화면에서: 위쪽 검색창(제목·저자·리뷰·그림 설명, `/` 키) · 연도/주제 필터 · 논문 페이지의 목차·그림·관련 논문·원문 페이지 · 초안 목록 · 모든 페이지의 **💬 Codex에게 물어보기**(질문 문장 복사 → Codex 채팅에 붙여넣기).
 
@@ -156,6 +174,18 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | 스킬 만들기 허용 | 위 명령에 `--add-dir .agents` (`.agents/skills/` 쓰기 보호 해제, QA 실측 0.161.0) |
 | 스킬 인식 확인 | `codex debug prompt-input "hi"` 출력에 `wiki-ingest/SKILL.md` 등이 보이는지 |
 
+### 4-1. Claude 데스크톱 앱(Code 탭) · Claude Code — Codex와 다른 점
+| 항목 | Codex | Claude |
+|---|---|---|
+| 규칙서 | `AGENTS.md` | `CLAUDE.md` (안에 `@AGENTS.md` 한 줄로 같은 규칙을 가져옴 + Claude 전용 메모) |
+| 스킬 폴더 | `.agents/skills/` (원본) | `.claude/skills/` (원본을 `$`→`/`로 고친 사본 — 원본을 고치면 `llmwiki agent sync`) |
+| 스킬 호출 | `$wiki-ingest 최근 1편` | `/wiki-ingest 최근 1편` |
+| 승인 | 샌드박스 밖 승인 창 [승인] | 도구 권한 확인 창 [허용] (`.claude/settings.json`이 `llmwiki` 명령을 미리 허용) |
+| 웹 검색 금지 | 규칙(AGENTS.md)으로만 | 규칙 + `.claude/settings.json`이 WebSearch·WebFetch를 막음 |
+| 요금제 | 무료 계정(Luna) | Claude Code는 유료 요금제(Pro 이상)가 필요 |
+| 에이전트 바꾸기 | `llmwiki agent codex` | `llmwiki agent claude` (`auto`면 Claude Code 안에서 실행될 때 자동으로 Claude) |
+| 터미널(선택) | `codex …` | `claude` (이 폴더에서) · 1회 실행 `claude -p "/wiki-query …"` |
+
 ## 5. 문제 해결
 | 증상 | 할 일 |
 |---|---|
@@ -166,9 +196,11 @@ $wiki-query 이 논문은 학생 개인정보를 어떻게 다뤘어? (참고: w
 | `[오류] …` (Traceback 없음) | 안내의 `해결:`대로. 자세한 내부 오류가 필요하면 `LLMWIKI_DEBUG=1` |
 | Zotero 검색 0건 | 영어 키워드로, 또는 `--everything` |
 | 스킬이 안 보임 | 연 폴더 맨 위에 AGENTS.md·`.agents/skills/` 확인 → 새 채팅 → 앱 재시작 |
+| (Claude) `/`에 스킬이 안 보임 | 연 폴더 맨 위에 `CLAUDE.md`·`.claude/skills/` 확인 → `llmwiki agent sync` → 새 세션. `llmwiki doctor`의 `CLAUDE.md`·`Claude 스킬` 줄 확인 |
+| (Claude) 화면 버튼이 「Codex에게」로 나옴 | `llmwiki agent claude` (화면도 다시 만듦) |
 | 위키가 망가짐 | `llmwiki sample`로 샘플 3편 복구, `llmwiki lint --fix` |
 | 위키 화면이 없음·안 열림 | 채팅에 「위키 화면 열어 줘」(→ `llmwiki site --open`). 자동으로 안 열리면 안내된 `file:///…/site/index.html`을 브라우저 주소창에 붙여넣기 |
 | 새 논문이 화면에 안 보임 | 「위키 화면 새로 만들어 줘」 → 브라우저 새로고침(F5, 맥 Cmd+R) |
 | 주소(http://127.0.0.1:…)가 안 열림 | 「이 폴더에서 위키 화면 다시 켜 줘」(컴퓨터 재시작·Codex 종료 뒤 꺼질 수 있음). 그동안은 파일로 열기 |
 | 샘플 논문 3편을 빼고 싶음 | 「샘플 논문 빼 줘」(→ `llmwiki sample --remove`, 내 논문은 그대로) → 브라우저 새로고침. 다시 넣기: `llmwiki sample` |
-| 「Codex에게 물어보기」가 복사 안 됨 | 뜨는 상자의 선택된 글을 Ctrl+C(맥 ⌘+C) → Codex 채팅에 붙여넣기 |
+| 「Codex에게(Claude에게) 물어보기」가 복사 안 됨 | 뜨는 상자의 선택된 글을 Ctrl+C(맥 ⌘+C) → 채팅에 붙여넣기 |

@@ -11,12 +11,17 @@ KIT_ROOT = Path(__file__).resolve().parents[2]
 # (원본 경로, 설명) — 키트에서 학생 폴더로 복사할 것
 KIT_ITEMS = [
     "AGENTS.md",
+    "CLAUDE.md",
+    ".claude/settings.json",
     "llmwiki.yaml",
     "llmwiki",
     "llmwiki.cmd",
     ".agents/skills/wiki-ingest",
     ".agents/skills/wiki-query",
     ".agents/skills/wiki-synthesize",
+    ".claude/skills/wiki-ingest",
+    ".claude/skills/wiki-query",
+    ".claude/skills/wiki-synthesize",
     "tools",
     "setup",
     "wiki/index.md",
@@ -40,7 +45,13 @@ AGENTS_POINTER = """
 <!-- llmwiki:agents-pointer -->
 ## 연구 위키(llmwiki) 규칙
 이 폴더의 논문 위키 작업(ingest/query/lint, 위키 읽기·쓰기)은 **`AGENTS.llmwiki.md`의 규칙을 반드시 먼저 읽고 따른다.**
-스킬: `.agents/skills/wiki-ingest`, `wiki-query`, `wiki-synthesize`. 점검은 `llmwiki lint`.
+스킬: `.agents/skills/wiki-ingest`, `wiki-query`, `wiki-synthesize` (Claude는 `.claude/skills/`의 같은 이름). 점검은 `llmwiki lint`.
+"""
+
+CLAUDE_POINTER = """
+<!-- llmwiki:claude-pointer -->
+## 연구 위키(llmwiki) 규칙
+@{rules}
 """
 
 
@@ -86,9 +97,22 @@ def init(target: Path, *, append_agents: bool = False, with_sample: bool = True)
                 else:
                     notes.append(
                         "기존 AGENTS.md는 그대로 두고 키트 규칙을 AGENTS.llmwiki.md로 저장했습니다.\n"
-                        "    Codex는 폴더당 AGENTS.md 한 개만 자동으로 읽으므로, 아래 블록을 기존 AGENTS.md 끝에 붙여 넣으세요\n"
+                        "    Codex는 폴더당 AGENTS.md 한 개만 자동으로 읽으므로(Claude는 CLAUDE.md의 `@AGENTS.md`로 읽음), 아래 블록을 기존 AGENTS.md 끝에 붙여 넣으세요\n"
                         "    (또는 `llmwiki init <폴더> --append-agents` 로 자동 추가):\n" + AGENTS_POINTER
                     )
+                continue
+            if rel.as_posix() == "CLAUDE.md" and dst.exists():
+                existing = dst.read_text(encoding="utf-8", errors="replace")
+                rules = "AGENTS.llmwiki.md" if (target / "AGENTS.llmwiki.md").exists() else "AGENTS.md"
+                if "llmwiki:claude-pointer" in existing or f"@{rules}" in existing:
+                    notes.append("기존 CLAUDE.md에 이미 llmwiki 규칙 가져오기 줄이 있습니다.")
+                elif append_agents:
+                    with open(dst, "a", encoding="utf-8", newline="\n") as fh:
+                        fh.write("\n" + CLAUDE_POINTER.format(rules=rules))
+                    notes.append(f"기존 CLAUDE.md 끝에 `@{rules}` 가져오기 줄을 덧붙였습니다(--append-agents).")
+                else:
+                    notes.append("기존 CLAUDE.md는 그대로 두었습니다. Claude에서 쓰려면 아래 블록을 CLAUDE.md 끝에 붙여 넣으세요"
+                                 "(또는 `--append-agents`):\n" + CLAUDE_POINTER.format(rules=rules))
                 continue
             if rel.as_posix() in ("README.md", ".gitignore") and dst.exists():
                 alt = dst.with_name(dst.stem + ".llmwiki" + dst.suffix) if rel.as_posix() == "README.md" else target / ".gitignore.llmwiki"
@@ -102,6 +126,11 @@ def init(target: Path, *, append_agents: bool = False, with_sample: bool = True)
                 continue
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dst)
+            if rel.as_posix() == "CLAUDE.md" and (target / "AGENTS.llmwiki.md").exists():
+                # 기존 AGENTS.md를 그대로 둔 경우: Claude는 키트 규칙(AGENTS.llmwiki.md)을 가져오게 한다
+                txt = dst.read_text(encoding="utf-8").replace("@AGENTS.md", "@AGENTS.llmwiki.md")
+                with open(dst, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(txt)
             created.append(rel.as_posix())
     for d in ("wiki/papers", "wiki/topics", "drafts", "projects", "raw"):
         (target / d).mkdir(parents=True, exist_ok=True)
@@ -112,7 +141,7 @@ def init(target: Path, *, append_agents: bool = False, with_sample: bool = True)
         pass
     return {"status": "ok", "target": str(target), "created": len(created), "skipped_existing": skipped, "notes": notes,
             "next": ["cd " + str(target), "macOS: bash setup/setup_mac.sh   |   Windows: powershell -ExecutionPolicy Bypass -File setup\\setup_windows.ps1",
-                     "Codex(ChatGPT 데스크톱 앱)에서 이 폴더를 프로젝트 Primary 폴더로 열기"]}
+                     "Codex(ChatGPT 데스크톱 앱)에서 이 폴더를 프로젝트 Primary 폴더로 열기 — 또는 Claude 데스크톱 앱 Code 탭에서 이 폴더를 열고 `llmwiki agent claude`"]}
 
 
 def restore_sample(root: Path, overwrite: bool = False) -> dict:

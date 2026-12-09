@@ -1,5 +1,5 @@
 """ingest의 기계적 부분: PDF → wiki/papers/<slug>/ (source.md, meta.json, figures/, tables/, review.md 뼈대).
-리뷰 본문 작성·관련 논문 해석은 Codex 에이전트가 wiki-ingest 스킬 지시에 따라 한다(유료 API 없음)."""
+리뷰 본문 작성·관련 논문 해석은 AI 에이전트(Codex·Claude)가 wiki-ingest 스킬 지시에 따라 한다(유료 API 없음)."""
 from __future__ import annotations
 
 import datetime as _dt
@@ -20,9 +20,9 @@ from .wikiops import figures_listing, load_papers, review_skeleton, scanned_stub
 
 
 ZOTERO_FALLBACK = "서지 사이트가 잠시 바빠요. Zotero 정보로 넣었어요."
-PENDING_BUSY = ("서지 사이트가 잠시 바빠서 저자를 못 넣었어요. 넣기는 계속돼요. 잠시 뒤 Codex에 '저자 다시 채워 줘(다시 해 줘)'라고 하거나 "
+PENDING_BUSY = ("서지 사이트가 잠시 바빠서 저자를 못 넣었어요. 넣기는 계속돼요. 잠시 뒤 채팅에서 '저자 다시 채워 줘(다시 해 줘)'라고 하거나 "
                 "`llmwiki meta --refresh {slug}` 를 실행하세요.")
-PENDING_OTHER = ("저자를 자동으로 찾지 못했어요. 넣기는 계속돼요. 인터넷이 되면 Codex에 '저자 다시 채워 줘(다시 해 줘)'라고 하거나 "
+PENDING_OTHER = ("저자를 자동으로 찾지 못했어요. 넣기는 계속돼요. 인터넷이 되면 채팅에서 '저자 다시 채워 줘(다시 해 줘)'라고 하거나 "
                  "`llmwiki meta --refresh {slug}` 를 실행하세요(그래도 없으면 review.md의 authors를 직접 채우기).")
 
 

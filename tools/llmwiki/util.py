@@ -95,6 +95,7 @@ class UserError(Exception):
 
 
 DEFAULT_CONFIG: dict[str, Any] = {
+    "agent": "auto",  # codex | claude | auto — agentkit.kind()
     "zotero": {
         "practice_collection": "llmwiki-practice",
         "order": ["local_api", "sqlite", "external"],

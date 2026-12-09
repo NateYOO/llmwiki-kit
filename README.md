@@ -10,6 +10,8 @@
 2\) 새 채팅에 붙여넣기\
 3\) [승인]
 
+> **Claude 데스크톱 앱(Code 탭)을 쓰나요?** 위 상자 대신 [1-3절](#1-3-claude-데스크톱-앱code-탭으로-설치)의 상자를 붙여 넣으세요. 키트·스킬은 같고, 스킬 호출만 `$` 대신 `/`입니다.
+
 ```text
 LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://github.com/NateYOO/llmwiki-kit
 1) 먼저 저에게 "곧 승인 창이 뜹니다. [승인]을 누르세요"라고 말하고,
@@ -22,10 +24,12 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 ## 0. 한눈에: 이 폴더 = 내 작업 폴더
 
 ```
-llmwiki/                        ← ChatGPT 데스크톱 앱(Codex)에서 "이 폴더"를 엽니다
+llmwiki/                        ← ChatGPT 데스크톱 앱(Codex) 또는 Claude 데스크톱 앱(Code 탭)에서 "이 폴더"를 엽니다
 ├── AGENTS.md                   ← 에이전트 규칙서 (반드시 맨 위에)
 ├── .agents/skills/             ← 스킬 3개 (반드시 맨 위에) — 숨김 폴더
 │   ├── wiki-ingest/  wiki-query/  wiki-synthesize/
+├── CLAUDE.md                   ← Claude용 규칙서 (`@AGENTS.md`로 같은 규칙을 가져옴 + Claude 전용 메모)
+├── .claude/                    ← Claude용: skills/(스킬 3개 사본) · settings.json(llmwiki 허용 · 웹 검색 차단)
 ├── llmwiki   llmwiki.cmd       ← CLI 실행기 (macOS / Windows)
 ├── llmwiki.yaml                ← 설정 (Zotero 주소, 실습 컬렉션 이름)
 ├── wiki/                       ← 위키 (에이전트가 씀)
@@ -45,11 +49,15 @@ llmwiki/                        ← ChatGPT 데스크톱 앱(Codex)에서 "이 �
 - git 저장소면 저장소 루트부터 연 폴더까지 차례로 찾습니다.
 - (박스에서 codex-cli 0.154.0 `codex debug prompt-input`으로 5가지 배치를 직접 확인했습니다. 앱 버전에 따라 달라질 수 있습니다.)
 
-**Claude Code를 쓰나요?** `CLAUDE.md`가 AGENTS.md와 같은 역할입니다. 맨 위에 `CLAUDE.md`를 만들고 한 줄만 쓰세요: `이 폴더의 AGENTS.md를 읽고 그대로 따르세요.`
+**Claude(데스크톱 앱 Code 탭 · Claude Code)를 쓰나요?** Claude는 연 폴더의 `CLAUDE.md`와 `.claude/skills/`를 자동으로 읽습니다. 키트에 둘 다 들어 있습니다.
+- `CLAUDE.md`는 `@AGENTS.md` 한 줄로 같은 규칙을 가져오고, Claude에서 다른 점(스킬 호출 `/`, 권한 확인 창, 10분 명령 제한)만 덧붙입니다.
+- `.claude/skills/`는 `.agents/skills/`(원본)를 `$`→`/`로 고친 **사본**입니다. 원본을 고치면 `llmwiki agent sync`로 맞추세요(`llmwiki doctor`가 어긋남을 알려 줌).
+- `llmwiki.yaml`의 `agent: auto`(기본)는 Claude 안에서 실행되면 위키 화면 버튼을 「💬 Claude에게 물어보기」·`/wiki-query`로 만듭니다. 고정하려면 `llmwiki agent claude`.
 
 **macOS Finder에서 `.agents`가 안 보이나요?** 이름이 `.`으로 시작하는 폴더는 숨겨집니다. Finder에서 **Cmd + Shift + .(마침표)** 를 누르면 보입니다(다시 누르면 숨김).
 
 **권장 설정:** 모델 **GPT-6 Luna (`gpt-6-luna`)** · 추론 노력 **Medium**. (무료 계정에서 쓸 수 있는 모델이 Luna입니다. High는 사용량이 약 1.5배라 Medium으로 고정하세요.)
+Claude는 기본 모델·노력 그대로 쓰면 됩니다. **Claude Code(데스크톱 앱 Code 탭)는 유료 요금제(Pro 이상)가 필요**하니 수업 전에 확인하세요.
 
 ## 1. 설치 (기본: 한 문장 설치 — 터미널 필요 없음)
 
@@ -92,6 +100,22 @@ Windows에는 Git이 기본으로 없으므로 **Download ZIP**이 표준 수동
 4) 끝나면 복사/건너뜀/합치기 제안을 표로 보여 주고, Windows면 powershell -NoProfile -ExecutionPolicy Bypass -File setup\bootstrap-windows.ps1 -AllowNonEmpty, macOS면 bash setup/bootstrap-mac.sh --allow-nonempty 를 실행해 줘. 실행 전에 "곧 승인 창이 뜹니다. [승인]을 누르세요"라고 말해 줘.
 ```
 
+### 1-3. Claude 데스크톱 앱(Code 탭)으로 설치
+1. 빈 폴더 만들기(1절과 같음: `C:\llmwiki` · `~/llmwiki`, 동기화 폴더 피하기)
+2. Claude 데스크톱 앱 → **Code** 탭 → 그 폴더를 열고 새 세션
+3. 아래 상자를 그대로 붙여 넣기 → 권한 확인 창이 뜨면 **[허용]**
+```text
+LLM 위키 키트를 이 폴더에 설치해 주세요. 저장소: https://github.com/NateYOO/llmwiki-kit
+1) 먼저 저에게 "곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요"라고 말하고,
+2) 제 컴퓨터에 맞는 아래 한 줄을 글자 그대로 실행한 뒤(Windows는 PowerShell 도구로, 시간 제한 600000ms),
+3) 출력 끝의 RESULT: 줄과 AGENT: 줄이 시키는 대로만 하세요. 다른 명령은 만들지 마세요.
+Windows: [Console]::OutputEncoding=[Text.Encoding]::UTF8; iwr -useb https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-windows.ps1 -OutFile "$env:TEMP\llmwiki-bootstrap.ps1"; powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\llmwiki-bootstrap.ps1" -CheckOnly -RepoUrl https://github.com/NateYOO/llmwiki-kit -Agent claude
+macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstrap-mac.sh -o /tmp/llmwiki-bootstrap.sh && bash /tmp/llmwiki-bootstrap.sh --check-only --repo https://github.com/NateYOO/llmwiki-kit --agent claude
+```
+- 1절과 같은 설치 스크립트에 `-Agent claude`(맥 `--agent claude`)만 붙었습니다. 다른 점: 샌드박스 밖 승인 대신 도구 권한 확인 창, 셸 명령은 한 번에 최대 10분, 설치 끝에 `llmwiki agent claude`(화면 버튼·안내를 Claude용으로, `.claude/skills/` 사본 확인).
+- 이미 Codex용으로 설치한 폴더라면 다시 설치하지 말고, Claude에서 그 폴더를 열어 「`llmwiki agent claude` 실행해 줘」라고만 하세요.
+- 기존 폴더에 `CLAUDE.md`가 이미 있으면 덮어쓰지 않고 키트 것을 `CLAUDE.llmwiki.md`로 옆에 둡니다(`llmwiki init … --append-agents`는 기존 CLAUDE.md 끝에 `@AGENTS.md` 블록만 덧붙임).
+
 ## 2. 인식 확인 (설치 후 새 채팅에서)
 ```
 이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘
@@ -104,6 +128,8 @@ Windows에는 Git이 기본으로 없으므로 **Download ZIP**이 표준 수동
 
 스킬이 안 보이면: ① 연 폴더의 맨 위에 `AGENTS.md`와 `.agents/skills/`가 있는지(0절) ② 새 채팅을 열었는지 ③ 앱 재시작. 그래도 `$스킬`이 안 되면 "논문 넣어줘"처럼 말로 요청하세요 — AGENTS.md가 해당 SKILL.md를 직접 읽게 합니다.
 
+**Claude에서는**: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize`가 목록에 보여야 합니다. 안 보이면 ① 맨 위에 `CLAUDE.md`와 `.claude/skills/`가 있는지 ② 「`llmwiki agent sync` 실행해 줘」 ③ 새 세션.
+
 ## 3. Zotero 준비 (무료 계정, PDF는 내 컴퓨터에 저장)
 1. Zotero 7 이상 설치·실행 → **Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크** (한국어 화면에서도 이 체크 항목 이름은 영어로 나와요)
 2. 새 컬렉션 **`llmwiki-practice`** 를 만들고 넣을 논문 PDF **1편**을 끌어다 넣기(2편째는 선택). PDF가 Zotero에 첨부된 로컬 파일이어야 하고, 하위 컬렉션은 만들지 마세요. 이름을 다르게 만들었으면 `llmwiki.yaml`의 `practice_collection`을 그 이름으로 바꾸세요(컬렉션이 하나뿐이면 자동으로 그것을 씁니다).
@@ -114,6 +140,7 @@ Windows에는 Git이 기본으로 없으므로 **Download ZIP**이 표준 수동
 - 별도 Zotero CLI를 쓰고 싶으면 `llmwiki.yaml`의 `external_cli`에 명령 템플릿을 넣습니다(JSON 출력, `{query}` `{collection}` `{tag}` `{limit}` `{key}` 치환).
 
 ## 4. 쓰는 법 (한 줄 프롬프트)
+아래의 `$wiki-…`는 Codex 표기입니다. **Claude에서는 `/wiki-…`**(예: `/wiki-ingest 최근 1편`)로 쓰세요.
 | 하고 싶은 일 | 채팅에 |
 |---|---|
 | 논문 넣기 | `$wiki-ingest 최근 1편` (가장 기본) · `$wiki-ingest tutoring` · `$wiki-ingest raw/논문.pdf` |
@@ -139,6 +166,7 @@ Windows에는 Git이 기본으로 없으므로 **Download ZIP**이 표준 수동
 ## 5. 승인 창에 대해
 - git이 없는 폴더는 처음에 읽기 전용으로 시작할 수 있고, `.agents/`(스킬 폴더)는 쓰기가 보호됩니다. 그래서 첫 쓰기·스킬 만들기에서 승인 창이 뜹니다. 설치 스크립트는 Git이 있으면 `git init`을 해서 이 폴더를 버전 관리 폴더로 만듭니다.
 - 새 채팅에서 `llmwiki doctor`는 **승인 요청으로** 실행해 달라고 하세요(`--offline`이면 인터넷 점검은 생략). 샌드박스 안에서는 Zotero(127.0.0.1)·인터넷 접속이 막혀 거짓 WARN이 날 수 있습니다.
+- **Claude**: 샌드박스 밖 승인 대신 도구를 쓸 때 권한 확인 창이 뜹니다(**[허용]**). 키트의 `.claude/settings.json`이 `./llmwiki`·`.\llmwiki.cmd` 명령을 미리 허용하고 WebSearch·WebFetch(웹 검색)를 막아 둡니다. 내 컴퓨터에서만 더 허용한 것은 `.claude/settings.local.json`에 저장되고 git에는 올라가지 않습니다.
 - 터미널의 `codex exec`로 스킬을 만들 때는 `--add-dir .agents`를 붙이면 `.agents/skills/` 쓰기가 허용됩니다(QA 실측, codex-cli 0.161.0). 앱에서는 승인 창으로 허용합니다.
 
 ## 6. 개인 자료와 공개 저장소

@@ -14,7 +14,7 @@ from . import SCHEMA_VERSION
 from .util import RELATED_END, RELATED_HEADING, RELATED_START, REVIEW_HEADINGS, Workspace, is_pipe_table_line, project_mds, read_text, split_frontmatter
 from .wikiops import SKIP_NAMES, TODO_RE, get_section, iter_links, load_papers, resolve_link, strip_comments
 
-META_PENDING_MSG = ("{k}를 아직 못 넣었어요(서지 사이트가 잠시 바빴거나 PDF에 정보가 없음). 잠시 뒤 Codex에 「저자 다시 채워 줘」라고 하거나 "
+META_PENDING_MSG = ("{k}를 아직 못 넣었어요(서지 사이트가 잠시 바빴거나 PDF에 정보가 없음). 잠시 뒤 채팅에서 「저자 다시 채워 줘」라고 하거나 "
                     "`llmwiki meta --refresh {slug}` 로 다시 해 보세요. 그래도 없으면 review.md에 직접 적어도 돼요")
 REQUIRED_FM = ["title", "authors", "year", "slug", "category", "tags", "essence", "status", "schema_version",
                "score_novelty", "score_technical", "score_significance", "score_clarity", "score"]

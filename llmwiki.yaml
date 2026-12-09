@@ -1,4 +1,5 @@
 # llmwiki 설정 (선택). 비워 두면 기본값으로 동작합니다.
+agent: auto   # codex | claude | auto(Claude Code 안에서 돌면 claude) — 화면 버튼·안내의 이름과 스킬 호출 기호($ / /)
 zotero:
   # 시도 순서: 로컬 API(Zotero 실행 중) → sqlite 사본(Zotero 데이터 폴더) → 외부 Zotero CLI
   order: [local_api, sqlite, external]

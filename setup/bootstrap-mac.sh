@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2088  # 안내 문구 속 "~/llmwiki"는 사람에게 보여 주는 글자(확장 의도 없음)
 # LLM 위키 스타터 키트 - macOS 원프롬프트 설치 (bootstrap)
-# Codex 앱 에이전트가 INSTALL_FOR_AGENT.md 절차대로 실행한다. 학생은 [승인]만 누른다.
+# Codex 앱 또는 Claude 데스크톱 앱(Code 탭) 에이전트가 INSTALL_FOR_AGENT.md 절차대로 실행한다. 학생은 [승인]/[허용]만 누른다.
+#   --agent claude : Claude용 안내(AGENT_SAY·AGENT_CMD), 설치 끝에 `llmwiki agent claude`(llmwiki.yaml agent + .claude/skills 사본).
 #
 #   실행(고정):  bash <이 파일> --repo <저장소 주소>
 #   점검만:      bash <이 파일> --check-only --repo <저장소 주소>   (학생 설치 문장의 첫 명령. 끝에 다음 명령을 AGENT_CMD: 줄로 알려 줌)
@@ -12,7 +13,7 @@
 # 오류 코드: E00 폴더 / E01 인터넷 / E02 Git(치명 아님) / E03 uv / E04 Python / E05 키트 / E06 패키지 / E07 doctor
 # 종료 코드: E00~E06 = 10+번호, E07 = 27(17은 DOCTOR_FAIL 전용, QA H47), 성공 0
 set -u
-REPO_URL=""; BRANCH="main"; TARGET=""; KIT_SOURCE=""; CHECK_ONLY=0; SKIP_GIT=0; ALLOW_NONEMPTY=0
+REPO_URL=""; BRANCH="main"; TARGET=""; KIT_SOURCE=""; CHECK_ONLY=0; SKIP_GIT=0; ALLOW_NONEMPTY=0; AGENT="codex"
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo) REPO_URL="$2"; shift 2 ;;
@@ -22,9 +23,12 @@ while [ $# -gt 0 ]; do
     --check-only) CHECK_ONLY=1; shift ;;
     --skip-git) SKIP_GIT=1; shift ;;
     --allow-nonempty) ALLOW_NONEMPTY=1; shift ;;
+    --agent) AGENT="$2"; shift 2 ;;
     *) echo "알 수 없는 옵션: $1"; exit 2 ;;
   esac
 done
+case "$AGENT" in codex|claude) ;; *) echo "--agent 는 codex 또는 claude: $AGENT"; exit 2 ;; esac
+APP="Codex 앱"; [ "$AGENT" = claude ] && APP="Claude 데스크톱 앱(Code 탭)"
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 LC_ALL="${LC_ALL:-en_US.UTF-8}"
 TOTAL=9; LOG=""
 say()  { echo "$*"; [ -n "$LOG" ] && echo "$*" >> "$LOG" 2>/dev/null; return 0; }
@@ -44,7 +48,7 @@ dl()   { for i in 1 2; do curl -fL --retry 2 -sS "$1" -o "$2" && return 0; say "
 
 # ---------------------------------------------------------------- 0. 폴더 점검
 [ -z "$TARGET" ] && TARGET="$PWD"
-TARGET="$(cd "$TARGET" 2>/dev/null && pwd -P)" || die E00 "작업 폴더가 없습니다." "Codex 앱에서 빈 폴더(권장: ~/llmwiki)를 열고 다시 시작하세요."
+TARGET="$(cd "$TARGET" 2>/dev/null && pwd -P)" || die E00 "작업 폴더가 없습니다." "${APP}에서 빈 폴더(권장: ~/llmwiki)를 열고 다시 시작하세요."
 say "LLM 위키 스타터 키트 설치 (macOS bootstrap) - 예상 5~10분, 다운로드 약 60MB"
 step 0 "폴더 점검"
 say "  작업 폴더   : $TARGET"
@@ -53,10 +57,10 @@ say "  사용자 폴더 : $HOME"
 H="$(cd "$HOME" && pwd -P)"
 case "$TARGET" in
   *"/Library/Mobile Documents/"*|*"/Library/CloudStorage/"*|*OneDrive*|*"Google Drive"*|*Dropbox*)
-    die E00 "클라우드 동기화 폴더 안입니다(iCloud/OneDrive/Google Drive/Dropbox)." "Finder에서 홈 폴더에 llmwiki 폴더를 만들고(~/llmwiki), Codex 앱에서 그 폴더를 연 뒤 같은 문장을 다시 보내세요." ;;
+    die E00 "클라우드 동기화 폴더 안입니다(iCloud/OneDrive/Google Drive/Dropbox)." "Finder에서 홈 폴더에 llmwiki 폴더를 만들고(~/llmwiki), ${APP}에서 그 폴더를 연 뒤 같은 문장을 다시 보내세요." ;;
 esac
 for s in "$H" "$H/Documents" "$H/Desktop" "$H/Downloads" "/"; do
-  [ "$TARGET" = "$s" ] && die E00 "홈/문서/바탕화면/다운로드 폴더 자체를 열었습니다." "~/llmwiki 같은 새 빈 폴더를 만들어 Codex 앱에서 열고 다시 시작하세요."
+  [ "$TARGET" = "$s" ] && die E00 "홈/문서/바탕화면/다운로드 폴더 자체를 열었습니다." "~/llmwiki 같은 새 빈 폴더를 만들어 ${APP}에서 열고 다시 시작하세요."
 done
 if [ -d "$H/Library/Mobile Documents/com~apple~CloudDocs/Documents" ] || [ -d "$H/Library/Mobile Documents/com~apple~CloudDocs/Desktop" ]; then
   case "$TARGET" in "$H/Documents/"*|"$H/Desktop/"*)
@@ -80,9 +84,15 @@ if [ $CHECK_ONLY -eq 1 ]; then
     *)
       SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
       say "AGENT: Step 2 of 2. First say to the student exactly (Korean):"
-      say "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 승인 창이 뜹니다. [승인]을 누르세요. '명령어 도구 설치' 창이 뜨면 [설치]를 눌러도, [나중에]를 눌러도 됩니다(설치는 그대로 계속됩니다)."
-      say "AGENT: Then run this ONE command outside the sandbox (request approval/escalated, justification '설치 파일 받기', timeout 1200000 ms). Wait until it ends, even if it looks stuck:"
-      say "AGENT_CMD: bash \"$SELF\" --repo \"$REPO_URL\""
+      if [ "$AGENT" = claude ]; then
+        say "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요. '명령어 도구 설치' 창이 뜨면 [설치]를 눌러도, [나중에]를 눌러도 됩니다(설치는 그대로 계속됩니다)."
+        say "AGENT: Then run this ONE command with your Bash tool (timeout 600000 ms, the maximum; if your shell tool can run it in the background, do that and wait for it to finish, then read its full output). Do not split it or change it. Wait until it ends, even if it looks stuck:"
+        say "AGENT_CMD: bash \"$SELF\" --repo \"$REPO_URL\" --agent claude"
+      else
+        say "AGENT_SAY: 설치를 시작합니다(5~10분, 창을 닫지 마세요). 곧 승인 창이 뜹니다. [승인]을 누르세요. '명령어 도구 설치' 창이 뜨면 [설치]를 눌러도, [나중에]를 눌러도 됩니다(설치는 그대로 계속됩니다)."
+        say "AGENT: Then run this ONE command outside the sandbox (request approval/escalated, justification '설치 파일 받기', timeout 1200000 ms). Wait until it ends, even if it looks stuck:"
+        say "AGENT_CMD: bash \"$SELF\" --repo \"$REPO_URL\""
+      fi
       say "AGENT: Then branch ONLY on the line starting with 'RESULT:' and follow the 'AGENT:' lines printed after it." ;;
   esac
   exit 0
@@ -163,8 +173,11 @@ if [ -n "$KIT" ]; then
     dst="$TARGET/$rel"
     if [ -e "$dst" ]; then
       case "$rel" in
-        AGENTS.md|README.md|.gitignore)
-          alt="AGENTS.llmwiki.md"; [ "$rel" = README.md ] && alt="README.llmwiki.md"; [ "$rel" = .gitignore ] && alt=".gitignore.llmwiki"
+        AGENTS.md|CLAUDE.md|README.md|.gitignore|.claude/settings.json)
+          case "$rel" in
+            AGENTS.md) alt="AGENTS.llmwiki.md" ;; CLAUDE.md) alt="CLAUDE.llmwiki.md" ;; README.md) alt="README.llmwiki.md" ;;
+            .gitignore) alt=".gitignore.llmwiki" ;; *) alt=".claude/settings.llmwiki.json" ;;
+          esac
           if ! cmp -s "$f" "$dst" && [ ! -e "$TARGET/$alt" ]; then cp -p "$f" "$TARGET/$alt"; say "  기존 파일과 달라서 옆에 둠: $alt (합칠지는 사람이 결정)"; fi ;;
       esac
       SKIPPED=$((SKIPPED + 1)); continue
@@ -230,6 +243,15 @@ if [ "${FAILS:-1}" != "0" ]; then  # 종료 17: '다음' 안내는 찍지 않는
   say "AGENT: Do NOT rerun. Read the line '설치 미완료 ❌ / 해결할 것: …' above to the student word for word, then say: '이것을 고친 뒤 같은 설치 문장을 다시 보내 주세요(이미 받은 것은 건너뜁니다).' Then STOP."
   exit 17
 fi
+# Claude: llmwiki.yaml agent: claude + .claude/skills 사본 맞추기(화면 버튼·안내가 Claude·/wiki-…가 되도록, welcome 전에)
+if [ "$AGENT" = claude ]; then
+  # 원래 AGENTS.md를 그대로 둔 폴더: 키트 CLAUDE.md가 키트 규칙(AGENTS.llmwiki.md)을 가져오게
+  if [ -f "$TARGET/AGENTS.llmwiki.md" ] && grep -q llmwiki "$TARGET/CLAUDE.md" 2>/dev/null && ! grep -q '@AGENTS.llmwiki.md' "$TARGET/CLAUDE.md"; then
+    sed 's/@AGENTS\.md/@AGENTS.llmwiki.md/' "$TARGET/CLAUDE.md" > "$TARGET/CLAUDE.md.tmp" && mv "$TARGET/CLAUDE.md.tmp" "$TARGET/CLAUDE.md"
+  fi
+  AOUT="$(PYTHONPATH="$TARGET/tools" LLMWIKI_ROOT="$TARGET" "$VPY" -m llmwiki --root "$TARGET" agent claude 2>&1 | head -2 | tr '\n' ' ')"
+  say "  Claude 설정: $AOUT"
+fi
 # ---------------------------------------------------------------- 9. 샘플 3편 + 위키 화면 (같은 실행 안에서, 실패해도 설치는 성공)
 step 9 "샘플 논문 3편 + 위키 화면 만들기 (llmwiki welcome)"
 WJSON="$(PYTHONPATH="$TARGET/tools" LLMWIKI_ROOT="$TARGET" "$VPY" -m llmwiki --root "$TARGET" welcome --json 2>/dev/null)" || true
@@ -253,13 +275,21 @@ say ""
 AGENT_EXTRA=""
 [ "$PRE_COUNT" -gt 0 ] && say "이 폴더에 원래 있던 파일·폴더 ${PRE_COUNT}개는 그대로 두었어요(덮어쓰기·삭제·이동 없음)."
 if [ -f "$TARGET/AGENTS.llmwiki.md" ] && ! grep -q llmwiki "$TARGET/AGENTS.md" 2>/dev/null; then
-  say "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. Codex는 AGENTS.md만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요)."
+  say "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. Codex는 AGENTS.md만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요). Claude는 CLAUDE.md가 AGENTS.llmwiki.md를 가져와요."
   AGENT_EXTRA=" Also, if there is a line starting with '이 폴더에 원래' above, read it to the student word for word before stopping."
 fi
-say "다음: Codex 앱에서 이 폴더로 '새 채팅'을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요."
+if [ "$AGENT" = claude ]; then
+  say "다음: Claude 데스크톱 앱 Code 탭에서 이 폴더로 '새 세션'을 열고 채팅창에 / 를 쳐서 wiki-ingest · wiki-query · wiki-synthesize 가 보이는지 확인하세요."
+else
+  say "다음: Codex 앱에서 이 폴더로 '새 채팅'을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요."
+fi
 say "$(printf '%s\n' "$OUT" | tail -1)"
 say "RESULT: OK"
+if [ "$AGENT" = claude ]; then
+  say "AGENT: Say to the student, in this order: (1) the line starting with '설치 완료' above; (2) the line starting with '위키 화면:' above word for word (it has the file:// address of the wiki screen; if it says it opened the browser, add '브라우저에 샘플 논문 3편이 보이면 성공이에요.'); (3) '이 폴더로 새 세션을 열고 채팅창에 / 를 쳐서 wiki-ingest · wiki-query · wiki-synthesize 가 보이는지 확인하세요.'; (4) 'Zotero를 켜고 Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크한 뒤, 새 세션에서 「llmwiki doctor --offline 을 실행해 줘」라고 보내세요.' Then STOP.$AGENT_EXTRA"
+else
 say "AGENT: Say to the student, in this order: (1) the line starting with '설치 완료' above; (2) the line starting with '위키 화면:' above word for word (it has the file:// address of the wiki screen; if it says it opened the browser, add '브라우저에 샘플 논문 3편이 보이면 성공이에요.'); (3) '새 채팅을 열고 「이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘」라고 보내세요.'; (4) 'Zotero를 켜고 Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크한 뒤, 새 채팅에서 「llmwiki doctor --offline 을 승인 요청으로 실행해 줘」라고 보내세요.' Then STOP.$AGENT_EXTRA"
+fi
 # 받은 bootstrap 사본은 성공했을 때만 지운다(QA H37)
 [ "$(basename "$0")" = "llmwiki-bootstrap.sh" ] && case "$0" in /tmp/*) rm -f "$0" ;; esac
 exit 0

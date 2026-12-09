@@ -136,11 +136,14 @@ def data_js(data: dict[str, Any]) -> str:
     return "window.LLMWIKI_GRAPH=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";\n"
 
 
-def body_html(data: dict[str, Any], static_svg: str, legend: str, extra_html: str, credit_line: str) -> str:
-    """원본 화면 구성(왼쪽 조절 창 · 오른쪽 위 통계 · 상세 창 · 단축키 표) + 키트 추가(돌아가기·Codex 버튼·출처 줄·JS 없을 때 그림)."""
+NETWORK_ASK = "$wiki-query 내 위키 논문들은 서로 어떻게 연결돼 있어? 연결이 약한 주제 사이에서 연구 아이디어를 찾아 줘"
+
+
+def body_html(data: dict[str, Any], static_svg: str, legend: str, extra_html: str, credit_line: str,
+              agent_name: str = "Codex", ask: str = NETWORK_ASK) -> str:
+    """원본 화면 구성(왼쪽 조절 창 · 오른쪽 위 통계 · 상세 창 · 단축키 표) + 키트 추가(돌아가기·물어보기 버튼·출처 줄·JS 없을 때 그림)."""
     ymin, ymax = data["yearMin"], data["yearMax"]
     rel_help = "".join(f'<tr><td>{E(REL_LABELS[k])}</td><td>{E(REL_HELP[k])}</td></tr>' for k in REL_LABELS)
-    ask = "$wiki-query 내 위키 논문들은 서로 어떻게 연결돼 있어? 연결이 약한 주제 사이에서 연구 아이디어를 찾아 줘"
     return f"""<div id="controls">
   <button id="controls-toggle" title="접기/펴기">&laquo;</button>
   <div class="controls-inner">
@@ -201,7 +204,7 @@ def body_html(data: dict[str, Any], static_svg: str, legend: str, extra_html: st
   </div>
 </div>
 <div id="stats"><span id="node-count">0</span>편 &middot; 연결 <span id="link-count">0</span>개 <button id="info-hint-btn" title="단축키">&#x24D8;</button></div>
-<div id="topnav"><a href="index.html">← 논문 목록</a><a href="index.html#topics">주제</a><button class="ask" type="button" data-ask="{E(ask, quote=True)}">💬 Codex에게 물어보기</button></div>
+<div id="topnav"><a href="index.html">← 논문 목록</a><a href="index.html#topics">주제</a><button class="ask" type="button" data-ask="{E(ask, quote=True)}">💬 {E(agent_name)}에게 물어보기</button></div>
 <div id="shortcuts-popup">
   <h4>단축키 · 조작</h4>
   <table>

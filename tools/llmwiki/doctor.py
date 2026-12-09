@@ -9,6 +9,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import agentkit
 from .util import Workspace, http_get
 
 
@@ -47,10 +48,11 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
             (ok if (ws.root / rel).exists() else fail)(rel, "" if (ws.root / rel).exists() else "없음 → 키트를 다시 복사(llmwiki init)")
         agents = ws.root / "AGENTS.md"
         if (ws.root / "AGENTS.llmwiki.md").exists() and agents.exists() and "llmwiki" not in agents.read_text(encoding="utf-8", errors="ignore"):
-            warn("키트 규칙(AGENTS)", "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. Codex는 AGENTS.md만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요).")
+            warn("키트 규칙(AGENTS)", "이 폴더에 원래 AGENTS.md가 있어서 키트 안내는 AGENTS.llmwiki.md에 두었어요. 에이전트는 AGENTS.md(Claude는 CLAUDE.md)만 읽으니, 키트 규칙을 쓰게 하려면 AGENTS.llmwiki.md 내용을 원래 AGENTS.md 끝에 붙여 넣으세요(스킬 3개는 지금도 쓸 수 있어요).")
         if agents.exists():
             size = agents.stat().st_size
             (ok if size < 32 * 1024 else warn)("AGENTS.md 크기", f"{size} bytes" + ("" if size < 32 * 1024 else " — Codex 기본 상한 32KiB 초과"))
+        _check_claude(ws, ok, warn)
         try:
             probe = ws.wiki / ".llmwiki_write_test"
             probe.write_text("ok", encoding="utf-8")
@@ -58,7 +60,7 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
             ok("쓰기 권한", "wiki/ 쓰기 가능")
         except OSError as e:
             fail("쓰기 권한", str(e))
-        (ok if (ws.root / ".git").exists() else warn)("git", "git 저장소" if (ws.root / ".git").exists() else "git init 권장(선택): Codex가 프로젝트 루트를 확실히 인식")
+        (ok if (ws.root / ".git").exists() else warn)("git", "git 저장소" if (ws.root / ".git").exists() else "git init 권장(선택): 에이전트가 프로젝트 루트를 확실히 인식")
         cfg = ws.config
         ext = cfg.get("zotero", {}).get("external_cli", {})
         if any(ext.values()):
@@ -122,22 +124,23 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
             from . import serve
             idx = ws.root / "site" / "index.html"
             if not idx.exists():
-                rows.append(("INFO", "위키 화면", "아직 만들지 않음(설치 중이면 다음 단계에서 만듦) → 나중에는 Codex에게 「위키 화면 열어 줘」"))
+                rows.append(("INFO", "위키 화면", "아직 만들지 않음(설치 중이면 다음 단계에서 만듦) → 나중에는 " + agentkit.name(ws.config) + "에게 「위키 화면 열어 줘」"))
             else:
                 reviews = list(ws.papers.glob("*/review.md")) if ws.papers.exists() else []
                 newest = max((r.stat().st_mtime for r in reviews), default=0)
                 cur = serve.running(ws.root)
                 st = serve.read_state(ws.root)
                 if newest > idx.stat().st_mtime + 1:
-                    warn("위키 화면", "위키보다 화면이 오래됐어요(선택) → Codex에게 「위키 화면 새로 만들어 줘」")
+                    warn("위키 화면", "위키보다 화면이 오래됐어요(선택) → " + agentkit.name(ws.config) + "에게 「위키 화면 새로 만들어 줘」")
                 elif st and not cur:
                     warn("위키 화면", "주소 서버가 꺼졌어요(선택) → 「이 폴더에서 위키 화면 다시 켜 줘」 · 파일로 보기는 그대로 됩니다")
                 else:
                     ok("위키 화면", "site/index.html" + (f" · 주소 {cur['url']}" if cur else ""))
         except Exception as e:  # noqa: BLE001
             warn("위키 화면", f"확인 실패(선택): {str(e)[:80]}")
-    codex = shutil.which("codex")
-    rows.append(("INFO", "codex CLI", codex or "없음(데스크톱 앱만 써도 됨)"))
+    rows.append(("INFO", "에이전트", f"{agentkit.name(ws.config if ws else None)} (llmwiki.yaml agent: {(ws.config if ws else {}).get('agent', 'auto')})"))
+    for exe in ("codex", "claude"):
+        rows.append(("INFO", f"{exe} CLI", shutil.which(exe) or "없음(데스크톱 앱만 써도 됨)"))
 
     fails = sum(1 for r in rows if r[0] == "FAIL")
     warns = sum(1 for r in rows if r[0] == "WARN")
@@ -154,6 +157,31 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
     print(f"\n결과: FAIL {fails} · WARN {warns} — " + ("준비 완료!" if not fails else "FAIL 항목을 먼저 해결하세요."))
     print(summary_line(rows, coll_todo))
     return 1 if fails else 0
+
+
+def _check_claude(ws: Workspace, ok, warn) -> None:
+    """Claude(데스크톱 앱 Code 탭·Claude Code)용 파일. 에이전트가 claude이거나 CLAUDE.md가 있을 때만 검사(WARN까지)."""
+    root = ws.root
+    if agentkit.kind(ws.config) != "claude" and not (root / "CLAUDE.md").exists():
+        return
+    cm = root / "CLAUDE.md"
+    if not cm.exists():
+        warn("CLAUDE.md", "없음 → Claude는 CLAUDE.md만 자동으로 읽어요. 키트의 CLAUDE.md를 복사하거나 `@AGENTS.md` 한 줄로 만드세요")
+    elif "@AGENTS.md" not in cm.read_text(encoding="utf-8", errors="ignore") and "@AGENTS.llmwiki.md" not in cm.read_text(encoding="utf-8", errors="ignore"):
+        warn("CLAUDE.md", "AGENTS.md를 가져오는 줄(`@AGENTS.md`)이 없음 → 키트 규칙을 Claude가 못 읽어요. CLAUDE.md 끝에 `@AGENTS.md` 한 줄 추가")
+    else:
+        ok("CLAUDE.md", "AGENTS.md 가져오기(@AGENTS.md)")
+    missing = [s for s in agentkit.SKILLS if not (root / agentkit.CLAUDE_DIR / s / "SKILL.md").exists()]
+    stale = agentkit.stale_skills(root)
+    if missing:
+        warn("Claude 스킬", f"{agentkit.CLAUDE_DIR}/ 에 없음: {', '.join(missing)} → llmwiki agent sync")
+    elif stale:
+        warn("Claude 스킬", f"원본(.agents/skills)과 다른 사본 {len(stale)}개 → llmwiki agent sync")
+    else:
+        ok("Claude 스킬", f"{agentkit.CLAUDE_DIR}/ " + ", ".join("/" + s for s in agentkit.SKILLS))
+    (ok if (root / ".claude" / "settings.json").exists() else warn)(
+        "Claude 설정", ".claude/settings.json (llmwiki 명령 허용 · 웹 검색 차단)" if (root / ".claude" / "settings.json").exists()
+        else "없음(선택) → 키트의 .claude/settings.json을 복사하면 승인 창이 줄고 웹 검색이 막혀요")
 
 
 def _check_collection(be, cfg: dict, ok, warn) -> str:

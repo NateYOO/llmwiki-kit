@@ -89,6 +89,7 @@ cat <<MSG
 설치 완료: $WORK
   다음 단계
   1) ChatGPT 데스크톱 앱 → Codex → 이 폴더 열기 → 새 채팅
-  2) Zotero의 실습 컬렉션에 논문 PDF 1편을 넣고, 채팅창에:  \$wiki-ingest 최근 1편
+     (Claude 데스크톱 앱이면: Code 탭 → 이 폴더 열기 → 터미널에서 ./llmwiki agent claude 한 번 → 새 세션)
+  2) Zotero의 실습 컬렉션에 논문 PDF 1편을 넣고, 채팅창에:  \$wiki-ingest 최근 1편   (Claude: /wiki-ingest 최근 1편)
   터미널에서 직접:  ./llmwiki --help
 MSG

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import SCHEMA_VERSION
+from . import agentkit
 from .util import (INDEX_END, INDEX_START, RELATED_END, RELATED_HEADING, RELATED_START, REVIEW_HEADINGS,
                    Workspace, dump_frontmatter, read_text, split_frontmatter, today, write_text)
 
@@ -299,14 +300,14 @@ def build_index_block(ws: Workspace) -> str:
             summary = (fm or {}).get("summary", "")
             lines.append(f"- [{title}](topics/{t.name})" + (f" — {summary}" if summary else ""))
     else:
-        lines.append("_아직 주제 페이지가 없습니다. 논문이 3편 이상 모이면 「$wiki-synthesize 주제탐색」으로 묶어 보세요._")
+        lines.append(f"_아직 주제 페이지가 없습니다. 논문이 3편 이상 모이면 「{agentkit.call('wiki-synthesize', ws.config)} 주제탐색」으로 묶어 보세요._")
     lines.append("")
     groups: dict[str, list[Paper]] = {}
     for p in papers:
         groups.setdefault(str(p.fm.get("category") or "미분류"), []).append(p)
     lines.append(f"## 논문 ({len(papers)}편)\n")
     if not papers:
-        lines.append("_아직 논문이 없습니다. `$wiki-ingest 최근 1편` 으로 시작하세요(Zotero 실습 컬렉션에 PDF 1편)._\n")
+        lines.append(f"_아직 논문이 없습니다. `{agentkit.call('wiki-ingest', ws.config)} 최근 1편` 으로 시작하세요(Zotero 실습 컬렉션에 PDF 1편)._\n")
     for cat in sorted(groups, key=lambda c: (c == "미분류", c)):
         lines.append(f"### {cat}\n")
         for p in sorted(groups[cat], key=lambda x: (str(x.fm.get("year") or ""), x.slug)):

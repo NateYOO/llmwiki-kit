@@ -117,5 +117,6 @@ Remove-Item Env:PYTHONPATH; Remove-Item Env:LLMWIKI_ROOT
 Write-Host ""
 Write-Host "Done: $Work" -ForegroundColor Green
 Write-Host "  Next: ChatGPT desktop app -> Codex -> open this folder -> New chat"
-Write-Host "  In chat:      `$wiki-ingest   (no words = newest PDF in the Zotero practice collection)"
+Write-Host "     (Claude desktop app: Code tab -> open this folder -> run .\llmwiki.cmd agent claude once -> New session)"
+Write-Host "  In chat:      `$wiki-ingest   (no words = newest PDF in the Zotero practice collection; Claude: /wiki-ingest)"
 Write-Host "  In terminal:  .\llmwiki.cmd --help"

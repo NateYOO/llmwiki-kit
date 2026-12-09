@@ -1,8 +1,9 @@
-/* llmwiki site — 검색·필터·「Codex에게 물어보기」 복사 (외부 라이브러리 없음, file://에서도 동작) */
+/* llmwiki site — 검색·필터·「(에이전트)에게 물어보기」 — 이름은 <body data-agent> 복사 (외부 라이브러리 없음, file://에서도 동작) */
 (function () {
   "use strict";
   var ROOT = document.body.getAttribute("data-root") || "";
   var INDEX = window.LLMWIKI_INDEX || [];
+  var AGENT = document.body.getAttribute("data-agent") || "Codex";
 
   /* ---------- 알림 ---------- */
   var toastTimer;
@@ -41,7 +42,7 @@
     } catch (e) { return false; }
   }
   function copyText(text) {
-    var done = function () { toast("복사했어요 — Codex 채팅에 붙여넣으세요", text); };
+    var done = function () { toast("복사했어요 — " + AGENT + " 채팅에 붙여넣으세요", text); };
     var fallback = function () { if (legacyCopy(text)) done(); else showBox(text); };
     try {
       if (navigator.clipboard && window.isSecureContext !== false) {
@@ -54,7 +55,7 @@
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest ? ev.target.closest("[data-ask]") : null;
     if (b) { ev.preventDefault(); copyText(b.getAttribute("data-ask")); }
-    /* 나중에 서버의 POST /api/ask(로컬 codex exec)가 생기면 여기서 http:// 일 때만 호출하도록 붙인다. 지금은 복사만. */
+    /* 나중에 서버의 POST /api/ask(로컬 에이전트 CLI)가 생기면 여기서 http:// 일 때만 호출하도록 붙인다. 지금은 복사만. */
   });
   var box = document.getElementById("copybox");
   if (box) {
@@ -109,9 +110,9 @@
     if (!v) { res.hidden = true; res.innerHTML = ""; return; }
     var hits = search(v);
     if (!INDEX.length) {
-      res.innerHTML = '<div class="none">검색 색인이 없어요. Codex에게 “위키 화면 새로 만들어 줘”라고 말하세요.</div>';
+      res.innerHTML = '<div class="none">검색 색인이 없어요. ' + AGENT + '에게 “위키 화면 새로 만들어 줘”라고 말하세요.</div>';
     } else if (!hits.length) {
-      res.innerHTML = '<div class="none">“' + esc(v) + '” — 내 위키에 없음. 다른 단어(영어 원어/한국어)로 찾아보거나, 💬 Codex에게 물어보기로 넣을 논문 검색어를 받아 보세요.</div>';
+      res.innerHTML = '<div class="none">“' + esc(v) + '” — 내 위키에 없음. 다른 단어(영어 원어/한국어)로 찾아보거나, 💬 ' + esc(AGENT) + '에게 물어보기로 넣을 논문 검색어를 받아 보세요.</div>';
     } else {
       res.innerHTML = '<div class="none">' + hits.length + '건' + (hits.length >= 30 ? " (상위 30)" : "") + "</div>" + hits.map(function (h) {
         var d = h.d;

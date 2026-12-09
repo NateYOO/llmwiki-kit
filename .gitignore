@@ -8,6 +8,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 wiki/.llmwiki_write_test
+# Claude 개인 설정(내 컴퓨터에서만 허용한 권한 등) — 공용 설정은 .claude/settings.json
+.claude/settings.local.json
 # 위키 화면(llmwiki site로 언제든 다시 만듦)·화면 서버 상태
 site/
 .llmwiki/
