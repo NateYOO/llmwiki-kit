@@ -13,6 +13,7 @@
 | 점검·링크 연결 | `llmwiki lint` 실행 후 결과 설명 (스킬 파일 없음, 코드별 고치는 법은 `wiki-format.md` 7절) |
 | synthesize, 서론 초안, 주제 탐색, 결합, 공통 한계, 이웃·허브·군집(네트워크), 이어서 써줘(기존 .md에 덧붙이기) | `.agents/skills/wiki-synthesize/SKILL.md` |
 | query로 대화 → 정리되면 synthesize로 문서(「이 대화 문서로 정리해 줘」, 제안에 「응」「만들어 줘」) | `.agents/skills/wiki-query/SKILL.md` → `.agents/skills/wiki-synthesize/SKILL.md` |
+| 위키 보여 줘, 위키 화면 켜 줘, 큐레이션 보고 싶어, 웹페이지로, 서버 켜/꺼 줘 | `.agents/skills/wiki-view/SKILL.md` |
 리뷰·주제 페이지를 쓸 때 형식 상세와 lint 결과 읽기: `.agents/skills/wiki-ingest/references/wiki-format.md`.
 
 ## 2. 폴더
@@ -43,6 +44,7 @@
 
 ## 6. 위키 화면 (브라우저)
 기본은 파일 `site/index.html` 열기(서버 불필요). `llmwiki serve`(http://127.0.0.1:8765/)는 선택.
+- 「위키 보여 줘」「큐레이션 보고 싶어」「웹페이지로」 → `$wiki-view`(화면을 최신으로 만들고 주소 서버를 켜서 바로 연다, 논문 이름을 주면 그 논문 페이지로, `$wiki-view 끄기`).
 - 「위키 화면 열어 줘」 → `llmwiki site --open`, file:// 경로 안내.
 - 「위키 화면 새로 만들어 줘」 → `llmwiki site`, "브라우저 새로고침(F5, 맥 Cmd+R)" 안내.
 - 「이 폴더에서 위키 화면 다시 켜 줘」 → `llmwiki site --open`. `.llmwiki/serve.json`이 있으면 `llmwiki serve`도(승인 창이 뜨면 [승인]) 후 주소 안내.

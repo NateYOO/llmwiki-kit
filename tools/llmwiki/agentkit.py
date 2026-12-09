@@ -17,7 +17,7 @@ AGENTS: dict[str, dict[str, str]] = {
     "codex": {"name": "Codex", "prefix": "$", "skills_dir": ".agents/skills", "rules": "AGENTS.md"},
     "claude": {"name": "Claude", "prefix": "/", "skills_dir": ".claude/skills", "rules": "CLAUDE.md"},
 }
-SKILLS = ("wiki-ingest", "wiki-query", "wiki-synthesize")
+SKILLS = ("wiki-ingest", "wiki-query", "wiki-synthesize", "wiki-view")
 SRC_DIR = ".agents/skills"
 CLAUDE_DIR = ".claude/skills"
 
@@ -50,7 +50,7 @@ def ask_prefix(text: str, cfg: dict | None = None) -> str:
     """`$wiki-…`로 쓴 문장을 지금 에이전트(·플러그인)의 호출 기호로 바꾼다."""
     if kind(cfg) != "claude" and os.environ.get("LLMWIKI_PLUGIN") != "1":
         return text
-    return re.sub(r"\$(wiki-(?:ingest|query|synthesize))", lambda m: _prefix(cfg) + m.group(1), text)
+    return re.sub(r"\$(wiki-(?:ingest|query|synthesize|view))", lambda m: _prefix(cfg) + m.group(1), text)
 
 
 # ---------------------------------------------------------------- Claude용 스킬 사본 두 가지
@@ -59,7 +59,7 @@ def ask_prefix(text: str, cfg: dict | None = None) -> str:
 #    플러그인 사본은 키트 저장소(.claude-plugin/plugin.json이 있는 곳)에서만 만든다. wiki-setup 스킬은 손으로 쓴 것(원본 없음).
 PLUGIN_NAME = "llmwiki"
 PLUGIN_DIR = "skills"
-_CALL_RE = re.compile(r"\$(wiki-(?:ingest|query|synthesize))")
+_CALL_RE = re.compile(r"\$(wiki-(?:ingest|query|synthesize|view))")
 
 
 def to_claude(text: str) -> str:
@@ -73,7 +73,7 @@ PLUGIN_HEADER = r"""
 > - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `/llmwiki:wiki-setup`」이라고 말하고 멈춘다.
 > - 규칙은 위키 폴더의 `CLAUDE.md`→`AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
 > - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `sh "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
-> - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize`
+> - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-view`(위키 화면)
 > - "가상환경 없음"·"아직 준비가 안 됐어요" 오류면 `/llmwiki:wiki-setup`을 안내하고 멈춘다. 웹 검색 금지는 그대로.
 """
 
@@ -83,7 +83,7 @@ CODEX_HEADER = r"""
 > - 규칙은 위키 폴더의 `AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
 > - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = macOS·Linux **`sh ~/.llmwiki/bin/llmwiki <명령>`** · Windows PowerShell **`& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`**. 위키 폴더(연 폴더)에서 실행한다.
 >   "찾지 못했어요"·"가상환경 없음"·파일이 없다는 오류면 `$llmwiki:wiki-setup`을 안내하고 멈춘다.
-> - 이 글 속 상대 경로(`../wiki-ingest/references/…` 등)는 **이 SKILL.md가 있는 폴더 기준**이다. 다른 스킬 = `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize`. 웹 검색 금지는 그대로.
+> - 이 글 속 상대 경로(`../wiki-ingest/references/…` 등)는 **이 SKILL.md가 있는 폴더 기준**이다. 다른 스킬 = `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-view`(위키 화면). 웹 검색 금지는 그대로.
 """
 
 CODEX_DIR = "codex-skills"

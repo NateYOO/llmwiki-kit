@@ -19,9 +19,11 @@ KIT_ITEMS = [
     ".agents/skills/wiki-ingest",
     ".agents/skills/wiki-query",
     ".agents/skills/wiki-synthesize",
+    ".agents/skills/wiki-view",
     ".claude/skills/wiki-ingest",
     ".claude/skills/wiki-query",
     ".claude/skills/wiki-synthesize",
+    ".claude/skills/wiki-view",
     "tools",
     "setup",
     "wiki/index.md",
@@ -45,7 +47,7 @@ AGENTS_POINTER = """
 <!-- llmwiki:agents-pointer -->
 ## 연구 위키(llmwiki) 규칙
 이 폴더의 논문 위키 작업(ingest/query/lint, 위키 읽기·쓰기)은 **`AGENTS.llmwiki.md`의 규칙을 반드시 먼저 읽고 따른다.**
-스킬: `.agents/skills/wiki-ingest`, `wiki-query`, `wiki-synthesize` (Claude는 `.claude/skills/`의 같은 이름). 점검은 `llmwiki lint`.
+스킬: `.agents/skills/wiki-ingest`, `wiki-query`, `wiki-synthesize`, `wiki-view` (Claude는 `.claude/skills/`의 같은 이름). 점검은 `llmwiki lint`.
 """
 
 CLAUDE_POINTER = """
@@ -195,7 +197,7 @@ RULES_MARK = "<!-- llmwiki:plugin-rules"
 PLUGIN_RULES_HEAD = RULES_MARK + r""" — `llmwiki new`가 만든 파일. 플러그인을 업데이트한 뒤 `llmwiki new`를 다시 하면 새 규칙으로 맞춰진다(직접 고친 내용은 그때 사라짐). -->
 > **llmwiki 플러그인 방식 위키 폴더** — 프로그램·스킬은 llmwiki 플러그인(Claude·Codex)에 있고, 이 폴더에는 데이터만 있다. 아래 규칙은 이렇게 바꿔 읽는다(이 블록이 우선):
 > - CLI `llmwiki <명령>` = macOS·Linux(또는 Windows Git Bash) **`sh ~/.llmwiki/bin/llmwiki <명령>`** · Windows PowerShell **`& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`**. 이 폴더(위키 폴더)에서 실행한다. "찾지 못했어요"·"가상환경 없음" 오류면 wiki-setup 스킬.
-> - 스킬: Claude `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-setup` / Codex `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-setup` (llmwiki 플러그인 스킬). 본문의 `$wiki-…`는 이 이름으로 읽는다.
+> - 스킬: Claude `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-view` · `/llmwiki:wiki-setup` / Codex `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-view` · `$llmwiki:wiki-setup` (llmwiki 플러그인 스킬). 본문의 `$wiki-…`는 이 이름으로 읽는다.
 >   아래의 `.agents/skills/<스킬>/…` 파일은 플러그인 안에 있다 — 스킬 호출이 안 되면 `llmwiki where`가 알려 주는 스킬 폴더에서 같은 이름의 파일을 읽는다.
 > - 이 폴더에 없는 것: `tools/` · `setup/` · `examples/` · `.agents/`(모두 플러그인 안). `llmwiki init`은 쓰지 않는다(키트 폴더 방식용).
 
@@ -207,7 +209,7 @@ PLUGIN_CLAUDE = RULES_MARK + r""" — `llmwiki new`가 만든 파일 -->
 @AGENTS.md
 
 ## Claude에서 다른 점 (AGENTS.md보다 이 절이 우선)
-- 스킬은 llmwiki 플러그인의 **`/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-setup`**. AGENTS.md의 `$wiki-…`는 이것으로 읽고, 사용자에게도 이렇게 안내한다.
+- 스킬은 llmwiki 플러그인의 **`/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-view` · `/llmwiki:wiki-setup`**. AGENTS.md의 `$wiki-…`는 이것으로 읽고, 사용자에게도 이렇게 안내한다.
 - CLI: Bash 도구 `sh ~/.llmwiki/bin/llmwiki <명령>` · Windows PowerShell 도구 `& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`.
 - 승인 창: AGENTS.md의 "곧 승인 창이 뜹니다. [승인]을 누르세요"는 **"곧 권한 확인 창이 뜰 수 있어요. [허용]을 누르세요"**로 말한다.
 - 셸 명령은 한 번에 최대 10분(600000ms). 길어질 명령은 timeout 600000, 더 길면 백그라운드로.

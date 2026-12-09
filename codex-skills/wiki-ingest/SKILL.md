@@ -10,7 +10,7 @@ description: 논문 넣기(ingest). 입력 없음·'최근 1편'이면 zotero ne
 > - 규칙은 위키 폴더의 `AGENTS.md`(자동으로 읽힘). 없거나 doctor가 '오래됨'이라 하면 `llmwiki new`로 맞춘다.
 > - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = macOS·Linux **`sh ~/.llmwiki/bin/llmwiki <명령>`** · Windows PowerShell **`& "$HOME\.llmwiki\bin\llmwiki.cmd" <명령>`**. 위키 폴더(연 폴더)에서 실행한다.
 >   "찾지 못했어요"·"가상환경 없음"·파일이 없다는 오류면 `$llmwiki:wiki-setup`을 안내하고 멈춘다.
-> - 이 글 속 상대 경로(`../wiki-ingest/references/…` 등)는 **이 SKILL.md가 있는 폴더 기준**이다. 다른 스킬 = `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize`. 웹 검색 금지는 그대로.
+> - 이 글 속 상대 경로(`../wiki-ingest/references/…` 등)는 **이 SKILL.md가 있는 폴더 기준**이다. 다른 스킬 = `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-view`(위키 화면). 웹 검색 금지는 그대로.
 
 
 먼저 `wiki/index.md`(현재 목록)를 읽는다. 리뷰 형식 상세는 `references/wiki-format.md`, 예시는 `references/review_example.md`. 아래에서 `llmwiki`는

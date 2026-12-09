@@ -152,7 +152,8 @@ def _worker(root: Path, start_port: int) -> int:
     port = httpd.server_address[1]
     sp = state_path(root)
     sp.parent.mkdir(parents=True, exist_ok=True)
-    sp.write_text(json.dumps({"pid": os.getpid(), "port": port, "token": token, "root": str(root),
+    sp.write_text(json.dumps({"pid": os.getpid(), "launch": os.environ.get("LLMWIKI_SERVE_LAUNCH", ""),
+                              "port": port, "token": token, "root": str(root),
                               "started": time.strftime("%Y-%m-%d %H:%M:%S")}, ensure_ascii=False), encoding="utf-8")
     try:
         httpd.serve_forever(poll_interval=0.5)
@@ -168,11 +169,12 @@ def _worker(root: Path, start_port: int) -> int:
 
 
 # ------------------------------------------------------------------ 시작·끄기
-def _spawn(root: Path, port: int) -> subprocess.Popen:
+def _spawn(root: Path, port: int, launch: str = "") -> subprocess.Popen:
     tools = str(Path(__file__).resolve().parent.parent)
     env = dict(os.environ)
     env["PYTHONPATH"] = tools + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     env["PYTHONUTF8"] = "1"
+    env["LLMWIKI_SERVE_LAUNCH"] = launch  # Windows venv python.exe는 실제 python을 자식으로 띄워 pid가 다르다 → 이 값으로 확인
     py = sys.executable
     cmd_tail = ["-m", "llmwiki.serve", "--worker", "--root", str(root), "--port", str(port)]
     logf = open(root / ".llmwiki" / "serve.log", "ab")  # noqa: SIM115 — 자식에게 넘김
@@ -198,12 +200,13 @@ def start(root: Path, port: int = DEFAULT_PORT, wait: float = 8.0) -> dict[str, 
         state_path(root).unlink()
     except OSError:
         pass
-    proc = _spawn(root, port)
+    launch = secrets.token_hex(8)
+    proc = _spawn(root, port, launch)
     t0 = time.time()
     while time.time() - t0 < wait:
         st = read_state(root)
-        if st and st.get("pid") == proc.pid and _same_root(health(st["port"]), root):
-            return {"ok": True, "reused": False, "port": st["port"], "pid": proc.pid, "url": f"http://127.0.0.1:{st['port']}/"}
+        if st and st.get("launch") == launch and _same_root(health(st["port"]), root):
+            return {"ok": True, "reused": False, "port": st["port"], "pid": st.get("pid", proc.pid), "url": f"http://127.0.0.1:{st['port']}/"}
         if proc.poll() is not None:
             break
         time.sleep(0.2)

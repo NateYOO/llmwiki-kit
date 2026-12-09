@@ -25,7 +25,7 @@
 llmwiki/                        ← ChatGPT 데스크톱 앱(Codex) 또는 Claude 데스크톱 앱(Code 탭)에서 "이 폴더"를 엽니다
 ├── AGENTS.md                   ← 에이전트 규칙서 (반드시 맨 위에)
 ├── .agents/skills/             ← 스킬 3개 (반드시 맨 위에) — 숨김 폴더
-│   ├── wiki-ingest/  wiki-query/  wiki-synthesize/
+│   ├── wiki-ingest/  wiki-query/  wiki-synthesize/  wiki-view/
 ├── CLAUDE.md                   ← Claude용 규칙서 (`@AGENTS.md`로 같은 규칙을 가져옴 + Claude 전용 메모)
 ├── .claude/                    ← Claude용: skills/(스킬 3개 사본) · settings.json(llmwiki 허용 · 웹 검색 차단)
 ├── llmwiki   llmwiki.cmd       ← CLI 실행기 (macOS / Windows)
@@ -145,6 +145,7 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 | 논문 넣기 | `/llmwiki:wiki-ingest 최근 1편` | `$llmwiki:wiki-ingest 최근 1편` |
 | 질문 | `/llmwiki:wiki-query <질문>` | `$llmwiki:wiki-query <질문>` |
 | 문서로 정리 | `/llmwiki:wiki-synthesize 서론 <주제>` | `$llmwiki:wiki-synthesize 서론 <주제>` |
+| 위키 화면 보기(웹페이지) | `/llmwiki:wiki-view` | `$llmwiki:wiki-view` |
 
 「논문 넣어 줘」처럼 말로 해도 됩니다(위키 폴더의 규칙 파일이 안내함).
 - **업데이트**: Claude `/plugin marketplace update llmwiki-kit` · Codex `codex plugin marketplace upgrade llmwiki-kit`. 그다음 위키 폴더에서 「`llmwiki new` 실행해 줘」(규칙 파일만 새로 맞춤, 데이터는 그대로 — `llmwiki doctor`가 '오래됨'으로 알려 줌).
@@ -160,10 +161,11 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 > - **wiki-ingest** — 논문 넣기(추출 → 한국어 7섹션 리뷰 → 관련 링크)
 > - **wiki-query** — 근거를 달아 채팅으로 답하기, 문구·그림 찾기, 아이디어(파일은 만들지 않음)
 > - **wiki-synthesize** — 서론 초안·주제 탐색·아이디어 결합·공통 한계·이어쓰기·네트워크 질문(문서 파일로 저장)
+> - **wiki-view** — 위키 화면을 최신으로 만들고 로컬 주소(http://127.0.0.1:8765/)로 바로 열기, 논문 이름을 주면 그 논문 페이지로(끄기: `wiki-view 끄기`)
 
 스킬이 안 보이면: ① 연 폴더의 맨 위에 `AGENTS.md`와 `.agents/skills/`가 있는지(0절) ② 새 채팅을 열었는지 ③ 앱 재시작. 그래도 `$스킬`이 안 되면 "논문 넣어줘"처럼 말로 요청하세요 — AGENTS.md가 해당 SKILL.md를 직접 읽게 합니다.
 
-**Claude에서는**: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize`가 목록에 보여야 합니다. 안 보이면 ① 맨 위에 `CLAUDE.md`와 `.claude/skills/`가 있는지 ② 「`llmwiki agent sync` 실행해 줘」 ③ 새 세션.
+**Claude에서는**: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize` · `wiki-view`가 목록에 보여야 합니다. 안 보이면 ① 맨 위에 `CLAUDE.md`와 `.claude/skills/`가 있는지 ② 「`llmwiki agent sync` 실행해 줘」 ③ 새 세션.
 
 ## 3. Zotero 준비 (무료 계정, PDF는 내 컴퓨터에 저장)
 1. Zotero 7 이상 설치·실행 → **Zotero 설정(윈도우: 편집 → 설정, 맥: Zotero → 설정) → 고급 → 기타 → 'Allow other applications on this computer to communicate with Zotero' 체크** (한국어 화면에서도 이 체크 항목 이름은 영어로 나와요)

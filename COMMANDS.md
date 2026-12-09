@@ -54,7 +54,7 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 ```
 이 폴더의 AGENTS.md와 사용 가능한 스킬 목록을 말해줘
 ```
-기대: AGENTS.md 설명 + 스킬 3개(wiki-ingest, wiki-query, wiki-synthesize).
+기대: AGENTS.md 설명 + 스킬 4개(wiki-ingest, wiki-query, wiki-synthesize, wiki-view).
 
 ### 1-5. Claude 데스크톱 앱(Code 탭)으로 설치
 빈 폴더(`C:\llmwiki` / `~/llmwiki`)를 Claude 데스크톱 앱 **Code 탭**에서 연 뒤(새 세션) 그대로 붙여 넣기:
@@ -70,14 +70,14 @@ macOS: curl -fsSL https://github.com/NateYOO/llmwiki-kit/raw/main/setup/bootstra
 - 학생은 권한 확인 창이 뜨면 **[허용]**만 누릅니다. Claude에는 샌드박스 밖 승인이 없고, 셸 명령은 한 번에 최대 10분입니다(설치는 보통 5~10분).
 - 이미 Codex용으로 설치한 폴더라면 설치를 다시 할 필요 없이 Claude에서 그 폴더를 열고 「`llmwiki agent claude` 실행해 줘」 한 번이면 됩니다.
 - ZIP·git clone으로 받은 경우: Code 탭에서 그 폴더를 열고 「setup 폴더의 bootstrap 스크립트를 -Agent claude(맥은 --agent claude)로 실행해 줘」.
-- 인식 확인: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize`가 보여야 합니다.
+- 인식 확인: 새 세션 채팅창에 `/`를 치면 `wiki-ingest` · `wiki-query` · `wiki-synthesize` · `wiki-view`가 보여야 합니다.
 
 ### 1-6. 플러그인으로 설치 (권장, 어느 폴더에서나) — Claude·Codex, Windows·macOS
 | 할 일 | Claude (입력창) | Codex |
 |---|---|---|
 | 플러그인 설치(한 번) | `/plugin marketplace add NateYOO/llmwiki-kit` → `/plugin install llmwiki@llmwiki-kit` | 터미널 `codex plugin marketplace add NateYOO/llmwiki-kit` → 앱 **플러그인** 탭에서 설치 또는 `codex plugin add llmwiki@llmwiki-kit` |
 | 위키 폴더 만들기(폴더마다) | 빈 폴더를 열고 새 세션에서 `/llmwiki:wiki-setup` | 빈 폴더를 열고 새 채팅에서 `$llmwiki:wiki-setup` |
-| 스킬 | `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` | `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` |
+| 스킬 | `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize` · `/llmwiki:wiki-view` | `$llmwiki:wiki-ingest` · `$llmwiki:wiki-query` · `$llmwiki:wiki-synthesize` · `$llmwiki:wiki-view` |
 | 업데이트 | `/plugin marketplace update llmwiki-kit` | `codex plugin marketplace upgrade llmwiki-kit` |
 | 지우기 | `/plugin uninstall llmwiki@llmwiki-kit` | `codex plugin remove llmwiki@llmwiki-kit` |
 
