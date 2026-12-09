@@ -34,65 +34,125 @@ def name(cfg: dict | None = None) -> str:
     return AGENTS[kind(cfg)]["name"]
 
 
+def _prefix(cfg: dict | None = None) -> str:
+    k = kind(cfg)
+    if k == "claude" and os.environ.get("LLMWIKI_PLUGIN") == "1":
+        return "/" + PLUGIN_NAME + ":"   # Claude 플러그인 스킬: /llmwiki:wiki-query
+    return AGENTS[k]["prefix"]
+
+
 def call(skill: str, cfg: dict | None = None) -> str:
-    """스킬 호출 문구: Codex `$wiki-query`, Claude `/wiki-query`."""
-    return AGENTS[kind(cfg)]["prefix"] + skill
+    """스킬 호출 문구: Codex `$wiki-query`, Claude `/wiki-query`, Claude 플러그인 `/llmwiki:wiki-query`."""
+    return _prefix(cfg) + skill
 
 
 def ask_prefix(text: str, cfg: dict | None = None) -> str:
     """`$wiki-…`로 쓴 문장을 지금 에이전트의 호출 기호로 바꾼다."""
-    return to_claude(text) if kind(cfg) == "claude" else text
+    if kind(cfg) != "claude":
+        return text
+    return re.sub(r"\$(wiki-(?:ingest|query|synthesize))", lambda m: _prefix(cfg) + m.group(1), text)
 
 
-# ---------------------------------------------------------------- Claude용 스킬 사본
+# ---------------------------------------------------------------- Claude용 스킬 사본 두 가지
+# 1) 폴더 방식  .claude/skills/  — 키트 폴더를 연 세션에서 /wiki-ingest
+# 2) 플러그인   skills/          — 플러그인(저장소 루트 = 플러그인 루트)을 설치하면 어느 폴더에서나 /llmwiki:wiki-ingest
+#    플러그인 사본은 키트 저장소(.claude-plugin/plugin.json이 있는 곳)에서만 만든다. wiki-setup 스킬은 손으로 쓴 것(원본 없음).
+PLUGIN_NAME = "llmwiki"
+PLUGIN_DIR = "skills"
+_CALL_RE = re.compile(r"\$(wiki-(?:ingest|query|synthesize))")
+
+
 def to_claude(text: str) -> str:
-    """Codex용 스킬 글을 Claude용으로: 호출 기호와 스킬 폴더 경로만 바꾼다(그 밖의 글은 그대로)."""
+    """Codex용 스킬 글을 Claude(폴더 방식)용으로: 호출 기호와 스킬 폴더 경로만 바꾼다(그 밖의 글은 그대로)."""
     text = text.replace(SRC_DIR + "/", CLAUDE_DIR + "/")
-    return re.sub(r"\$(wiki-(?:ingest|query|synthesize))", r"/\1", text)
+    return _CALL_RE.sub(r"/\1", text)
+
+
+PLUGIN_HEADER = r"""
+> **Claude 플러그인(llmwiki)으로 실행 중 — 아래 글의 경로·명령은 이렇게 바꿔 읽는다(이 블록이 본문보다 우선):**
+> - **위키 폴더 = 지금 연 폴더**(`wiki/` + `llmwiki.yaml`). 아니면 「먼저 이 폴더를 위키로 만들어야 해요 → `/llmwiki:wiki-setup`」이라고 말하고 멈춘다.
+> - 규칙서 `AGENTS.md` = `${CLAUDE_PLUGIN_ROOT}/AGENTS.md` — **작업 전에 한 번 읽는다**(위키 폴더에는 AGENTS.md가 없어도 된다). 그 안의 CLI 경로·스킬 경로도 이 블록대로 바꿔 읽는다.
+> - `llmwiki <명령>`(문서의 `./llmwiki`, `.\llmwiki.cmd` 포함) = Bash 도구 `"${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" <명령>` · PowerShell 도구 `& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" <명령>`. 위키 폴더(연 폴더)에서 실행한다.
+> - `references/…` = `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest/references/…` · 다른 스킬 = `/llmwiki:wiki-ingest` · `/llmwiki:wiki-query` · `/llmwiki:wiki-synthesize`
+> - "가상환경 없음"·"아직 준비가 안 됐어요" 오류면 `/llmwiki:wiki-setup`을 안내하고 멈춘다. 웹 검색 금지는 그대로.
+"""
+
+
+def to_plugin(text: str, is_skill_md: bool) -> str:
+    """Codex용 스킬 글을 Claude 플러그인용으로: 호출 기호(/llmwiki:…)·경로(${CLAUDE_PLUGIN_ROOT})를 바꾸고
+    SKILL.md에는 플러그인 안내 블록과 llmwiki 실행 허용(allowed-tools)을 넣는다."""
+    text = text.replace(SRC_DIR + "/", "${CLAUDE_PLUGIN_ROOT}/" + PLUGIN_DIR + "/")
+    text = text.replace("../wiki-ingest/references/", "${CLAUDE_PLUGIN_ROOT}/" + PLUGIN_DIR + "/wiki-ingest/references/")
+    text = _CALL_RE.sub(r"/" + PLUGIN_NAME + r":\1", text)
+    if is_skill_md and text.startswith("---"):
+        end = text.index("\n---", 3)
+        fm, body = text[:end], text[end + 4:]
+        fm += ('\nallowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/bin/llmwiki" *), '
+               'PowerShell(& "${CLAUDE_PLUGIN_ROOT}/bin/llmwiki.cmd" *)')
+        stripped = body.lstrip("\n")
+        if stripped.startswith("# "):   # 첫 제목(# …) 바로 뒤에 안내 블록
+            eol = body.find("\n", len(body) - len(stripped))
+            eol = len(body) if eol < 0 else eol
+            body = body[:eol] + "\n" + PLUGIN_HEADER + body[eol:]
+        else:
+            body = PLUGIN_HEADER + body
+        text = fm + "\n---" + body
+    return text
+
+
+def _targets(root: Path) -> list[tuple[str, Path]]:
+    out = [("claude", root / CLAUDE_DIR)]
+    if (root / ".claude-plugin" / "plugin.json").exists():
+        out.append(("plugin", root / PLUGIN_DIR))
+    return out
 
 
 def _pairs(root: Path):
     src_root = root / SRC_DIR
-    for skill in SKILLS:
-        base = src_root / skill
-        if not base.is_dir():
-            continue
-        for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = [d for d in dirnames if not d.startswith((".", "__"))]
-            for fn in sorted(filenames):
-                if fn.startswith("."):
-                    continue
-                src = Path(dirpath) / fn
-                rel = src.relative_to(src_root)
-                yield rel, src, root / CLAUDE_DIR / rel
+    for target, dst_root in _targets(root):
+        for skill in SKILLS:
+            base = src_root / skill
+            if not base.is_dir():
+                continue
+            for dirpath, dirnames, filenames in os.walk(base):
+                dirnames[:] = [d for d in dirnames if not d.startswith((".", "__"))]
+                for fn in sorted(filenames):
+                    if fn.startswith("."):
+                        continue
+                    src = Path(dirpath) / fn
+                    rel = src.relative_to(src_root)
+                    yield target, rel, src, dst_root / rel
 
 
-def _expected(src: Path) -> bytes:
+def _expected(target: str, src: Path) -> bytes:
     if src.suffix.lower() in (".md", ".txt", ".yaml", ".yml"):
-        return to_claude(src.read_text(encoding="utf-8")).encode("utf-8")
+        t = src.read_text(encoding="utf-8")
+        t = to_claude(t) if target == "claude" else to_plugin(t, src.name == "SKILL.md")
+        return t.encode("utf-8")
     return src.read_bytes()
 
 
+def _stale(root: Path):
+    for target, rel, src, dst in _pairs(root):
+        want = _expected(target, src)
+        if not dst.exists() or dst.read_bytes().replace(b"\r\n", b"\n") != want.replace(b"\r\n", b"\n"):
+            yield target, rel, dst, want
+
+
 def stale_skills(root: Path) -> list[str]:
-    """`.claude/skills/` 사본 중 원본과 어긋난(없거나 내용이 다른) 파일 목록. 원본이 없으면 []."""
-    out = []
-    for rel, src, dst in _pairs(root):
-        if not dst.exists() or dst.read_bytes().replace(b"\r\n", b"\n") != _expected(src).replace(b"\r\n", b"\n"):
-            out.append(rel.as_posix())
-    return out
+    """Claude용 사본(.claude/skills/, 키트 저장소면 플러그인 skills/도) 중 원본과 어긋난 파일 목록."""
+    return [(CLAUDE_DIR if t == "claude" else PLUGIN_DIR) + "/" + rel.as_posix() for t, rel, _, _ in _stale(root)]
 
 
 def sync_skills(root: Path) -> list[str]:
-    """`.agents/skills/` → `.claude/skills/` (Claude용으로 고쳐 쓴 사본). 바꾼 파일 목록을 돌려준다.
-    `.claude/skills/` 안의 다른 스킬(학생이 따로 만든 것)은 건드리지 않는다."""
+    """`.agents/skills/` → `.claude/skills/`(+ 키트 저장소면 플러그인 `skills/`). 바꾼 파일 목록을 돌려준다.
+    다른 스킬(학생이 따로 만든 것, 플러그인의 wiki-setup)은 건드리지 않는다."""
     changed = []
-    for rel in stale_skills(root):
-        src = root / SRC_DIR / rel
-        dst = root / CLAUDE_DIR / rel
+    for t, rel, dst, want in list(_stale(root)):
         dst.parent.mkdir(parents=True, exist_ok=True)
         with open(dst, "wb") as f:
-            f.write(_expected(src))
-        changed.append(rel)
+            f.write(want)
+        changed.append((CLAUDE_DIR if t == "claude" else PLUGIN_DIR) + "/" + rel.as_posix())
     return changed
 
 

@@ -73,18 +73,32 @@ class Workspace:
             return str(path)
 
 
+def plugin_mode() -> bool:
+    """Claude 플러그인으로 실행 중인가(플러그인 실행기 bin/llmwiki가 LLMWIKI_PLUGIN=1을 넣음).
+    플러그인 모드에서는 프로그램(tools/)은 플러그인 폴더에, 위키 데이터는 사용자가 연 폴더에 있다."""
+    return os.environ.get("LLMWIKI_PLUGIN") == "1"
+
+
+def is_workspace(p: Path) -> bool:
+    """위키 폴더 표시: wiki/ 폴더 + (AGENTS.md(키트 폴더 방식) 또는 llmwiki.yaml(플러그인 방식))."""
+    return (p / "wiki").is_dir() and ((p / "AGENTS.md").exists() or (p / "llmwiki.yaml").exists())
+
+
 def find_workspace(start: str | os.PathLike | None = None) -> Workspace:
     env = os.environ.get("LLMWIKI_ROOT")
     if start is None and env:
         start = env
     p = Path(start or Path.cwd()).resolve()
+    here = Path(__file__).resolve().parents[2]   # 키트(또는 플러그인) 폴더
+    plugin = plugin_mode()
     for cand in [p, *p.parents]:
-        if (cand / "AGENTS.md").exists() and (cand / "wiki").is_dir():
+        if is_workspace(cand) and not (plugin and cand == here):
             return Workspace(cand)
-    # 도구 폴더 기준(tools/llmwiki/..)으로도 시도
-    here = Path(__file__).resolve().parents[2]
-    if (here / "AGENTS.md").exists():
+    if not plugin and (here / "AGENTS.md").exists():   # 도구 폴더 기준(tools/llmwiki/..)으로도 시도
         return Workspace(here)
+    if plugin:
+        raise SystemExit("이 폴더는 아직 위키 폴더가 아닙니다(wiki/ 와 llmwiki.yaml 없음).\n"
+                         "  해결: 위키로 쓸 폴더를 열고 「이 폴더를 위키로 만들어 줘」(/llmwiki:wiki-setup) — 또는 llmwiki new")
     raise SystemExit(
         "작업 폴더를 찾지 못했습니다. AGENTS.md와 wiki/ 폴더가 있는 곳에서 실행하거나 --root를 지정하세요."
     )

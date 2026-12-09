@@ -1,0 +1,11 @@
+{
+  "name": "llmwiki",
+  "displayName": "LLM 위키 (Zotero 논문 위키)",
+  "version": "0.2.0",
+  "description": "Zotero 논문을 내 연구 폴더의 LLM 위키로 — 논문 넣기(한국어 7섹션 리뷰)·근거 있는 질문·서론 초안. 이제현 박사님 Paper Curation 기반.",
+  "author": { "name": "NateYOO", "url": "https://github.com/NateYOO" },
+  "homepage": "https://github.com/NateYOO/llmwiki-kit",
+  "repository": "https://github.com/NateYOO/llmwiki-kit",
+  "license": "MIT",
+  "keywords": ["zotero", "paper", "wiki", "research", "korean"]
+}

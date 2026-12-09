@@ -144,6 +144,47 @@ def init(target: Path, *, append_agents: bool = False, with_sample: bool = True)
                      "Codex(ChatGPT 데스크톱 앱)에서 이 폴더를 프로젝트 Primary 폴더로 열기 — 또는 Claude 데스크톱 앱 Code 탭에서 이 폴더를 열고 `llmwiki agent claude`"]}
 
 
+# 플러그인 방식: 프로그램은 플러그인에 있고, 위키 폴더에는 데이터와 설정만 둔다
+DATA_ITEMS = [
+    "wiki/index.md",
+    "wiki/log.md",
+    "wiki/papers/.gitkeep",
+    "wiki/topics/.gitkeep",
+    "drafts/README.md",
+    "projects/README.md",
+    "raw/README.md",
+    "llmwiki.yaml",
+    ".gitignore",
+    ".claude/settings.json",   # 웹 검색(WebSearch·WebFetch) 차단
+]
+
+
+def new_workspace(target: Path, agent: str = "claude") -> dict:
+    """빈(또는 기존) 폴더를 위키 데이터 폴더로 만든다(플러그인 방식). 이미 있는 파일은 절대 덮어쓰지 않는다.
+    tools/·setup/·스킬은 복사하지 않는다(플러그인에 있음)."""
+    from .agentkit import set_agent
+    target = Path(target).expanduser().resolve()
+    if target == KIT_ROOT:
+        return {"status": "noop", "message": "플러그인(키트) 폴더 자체입니다. 위키로 쓸 다른 폴더에서 실행하세요."}
+    target.mkdir(parents=True, exist_ok=True)
+    created, skipped = [], []
+    for item in DATA_ITEMS:
+        src, dst = KIT_ROOT / item, target / item
+        if not src.exists():
+            continue
+        if dst.exists():
+            skipped.append(item)
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        created.append(item)
+    for d in ("wiki/papers", "wiki/topics", "drafts", "projects", "raw"):
+        (target / d).mkdir(parents=True, exist_ok=True)
+    if "llmwiki.yaml" in created:
+        set_agent(target, agent)
+    return {"status": "ok", "target": str(target), "created": created, "skipped_existing": skipped}
+
+
 def restore_sample(root: Path, overwrite: bool = False) -> dict:
     src = root / "examples" / "sample-wiki" / "wiki"
     if not src.exists():

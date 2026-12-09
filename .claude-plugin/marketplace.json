@@ -1,0 +1,12 @@
+{
+  "name": "llmwiki-kit",
+  "owner": { "name": "NateYOO", "url": "https://github.com/NateYOO" },
+  "description": "LLM 위키 스타터 키트 — Claude 플러그인",
+  "plugins": [
+    {
+      "name": "llmwiki",
+      "source": "./",
+      "description": "Zotero 논문을 내 연구 폴더의 LLM 위키로 — 논문 넣기·근거 있는 질문·서론 초안 (/llmwiki:wiki-setup 으로 시작)"
+    }
+  ]
+}

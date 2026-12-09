@@ -39,8 +39,26 @@ def run(ws: Workspace | None, offline: bool = False, as_json: bool = False) -> i
     enc = (sys.stdout.encoding or "").lower()
     (ok if "utf" in enc else warn)("콘솔 인코딩", f"stdout={enc}, locale={locale.getpreferredencoding(False)}, PYTHONUTF8={os.environ.get('PYTHONUTF8', '')}")
 
+    plugin = os.environ.get("LLMWIKI_PLUGIN") == "1"
     if ws is None:
-        fail("작업 폴더", "AGENTS.md + wiki/ 가 있는 폴더를 찾지 못함")
+        fail("작업 폴더", ("wiki/ + llmwiki.yaml 이 있는 위키 폴더가 아님 → /llmwiki:wiki-setup (또는 llmwiki new)" if plugin
+                          else "AGENTS.md + wiki/ 가 있는 폴더를 찾지 못함"))
+    elif plugin:
+        # Claude 플러그인 방식: 규칙·스킬·프로그램은 플러그인 폴더에, 이 폴더에는 데이터와 설정만
+        kit = Path(__file__).resolve().parents[2]
+        ok("작업 폴더", f"{ws.root} (플러그인 방식)")
+        ok("llmwiki 플러그인", str(kit))
+        for rel in ("llmwiki.yaml", "wiki/index.md", "wiki/log.md"):
+            (ok if (ws.root / rel).exists() else fail)(rel, "" if (ws.root / rel).exists() else "없음 → llmwiki new (기존 파일은 그대로)")
+        for rel in ("AGENTS.md", "skills/wiki-ingest/SKILL.md", "skills/wiki-query/SKILL.md", "skills/wiki-synthesize/SKILL.md"):
+            (ok if (kit / rel).exists() else fail)("플러그인 " + rel, "" if (kit / rel).exists() else "없음 → 플러그인을 다시 설치(/plugin)")
+        try:
+            probe = ws.wiki / ".llmwiki_write_test"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            ok("쓰기 권한", "wiki/ 쓰기 가능")
+        except OSError as e:
+            fail("쓰기 권한", str(e))
     else:
         ok("작업 폴더", str(ws.root))
         for rel in ("AGENTS.md", "wiki/index.md", "wiki/log.md", ".agents/skills/wiki-ingest/SKILL.md",

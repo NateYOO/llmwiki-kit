@@ -113,6 +113,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("kind", nargs="?", choices=["codex", "claude", "auto", "sync"],
                    help="codex/claude/auto: llmwiki.yaml의 agent 값을 바꾸고 스킬 사본을 맞춤 · sync: 사본만 맞춤 · 생략: 지금 상태 보기")
 
+    s = sub.add_parser("new", help="(플러그인 방식) 이 폴더를 위키 데이터 폴더로: wiki/·drafts/·projects/·raw/·llmwiki.yaml (덮어쓰지 않음)")
+    s.add_argument("folder", nargs="?", default=".", help="위키로 만들 폴더(기본: 지금 폴더)")
+    s.add_argument("--agent", default="claude", choices=["claude", "codex", "auto"], help="llmwiki.yaml의 agent 값(기본 claude)")
+    s.add_argument("--no-sample", action="store_true", help="샘플 논문 3편을 넣지 않음")
+    s.add_argument("--no-open", action="store_true", help="위키 화면을 브라우저로 열지 않음")
+
     s = sub.add_parser("sample", help="복구용 샘플 위키(3편)를 wiki/에 복사 (같은 이름은 건너뜀) · --remove 로 샘플만 빼기")
     s.add_argument("--overwrite", action="store_true", help="같은 slug가 있어도 덮어씀")
     s.add_argument("--remove", action="store_true", help="샘플 논문 3편과 샘플 주제 노트만 빼기(내 논문은 그대로) → 목차·관련 링크·위키 화면 다시 만들기")
@@ -301,6 +307,22 @@ def _dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         for n in notes:
             print("\n[안내] " + n)
         return 0
+
+    if args.cmd == "new":
+        from .scaffold import new_workspace
+        from .util import find_workspace
+        res = new_workspace(Path(args.folder), agent=args.agent)
+        if res["status"] != "ok":
+            print(res["message"])
+            return 2
+        print(f"위키 폴더를 만들었어요 ✅ {res['target']}")
+        print(f"  새로 만든 것 {len(res['created'])}개" + (f" · 이미 있어서 그대로 둔 것: {', '.join(res['skipped_existing'])}" if res["skipped_existing"] else ""))
+        ws = find_workspace(res["target"])
+        if args.no_sample:
+            from .site import build
+            print(f"위키 화면: {build(ws)['file_url']}")
+            return 0
+        return _welcome(ws, argparse.Namespace(no_open=args.no_open, json=False))
 
     if args.cmd == "doctor":
         from .doctor import run
